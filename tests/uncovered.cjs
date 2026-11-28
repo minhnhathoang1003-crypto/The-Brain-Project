@@ -31,7 +31,7 @@ const mở=async tier=>{
   const ws=new WebSocket(`ws://127.0.0.1:${port}/bridge`,{origin:'chrome-extension://'+'a'.repeat(32)});
   await new Promise((res,rej)=>{ws.on('open',()=>ws.send(JSON.stringify({token:secret})));ws.once('message',res);ws.on('error',rej);});
   ws.on('message',()=>ws.send(JSON.stringify({applied:true})));ws.send(JSON.stringify({applied:true}));
-  await page.locator('main.split').waitFor();
+  await page.locator('.hero-card').waitFor();
   return {app,page,ws};
 };
 

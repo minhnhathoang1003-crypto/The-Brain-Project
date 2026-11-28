@@ -17,13 +17,13 @@ async function mo(dir){
   delete env.ELECTRON_RUN_AS_NODE;
   const app=await electron.launch({args:[root],env});
   const page=await app.firstWindow();page.setDefaultTimeout(8000);
-  await page.waitForFunction(()=>!!document.querySelector('.gate,main.split,#timer'));
+  await page.waitForFunction(()=>!!document.querySelector('.gate,.hero-card,#timer'));
   await app.evaluate(({ipcMain})=>{
     global.__brainWatcher.stop();
     global.__brainEngine.s.paired=true;global.__brainEngine.commit();
     ipcMain.removeHandler('listApps');ipcMain.handle('listApps',()=>[]);
   });
-  await page.locator('main.split').waitFor();
+  await page.locator('.hero-card').waitFor();
   return {app,page};
 }
 // Ép giá trị "máy không hoạt động bao lâu" mà tiến trình chính đọc từ Windows.

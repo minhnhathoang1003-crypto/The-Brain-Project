@@ -96,7 +96,7 @@ app.whenReady().then(()=>{
     updater.start();
   }catch(e){ updater=null; }  // hỏng cập nhật không bao giờ được làm app không mở lên
 
-  const windowBackground=()=>nativeTheme.shouldUseDarkColors?'#0b0b0b':'#ffffff';
+  const windowBackground=()=>nativeTheme.shouldUseDarkColors?'#1c1c1e':'#f5f5f7';
   const extensionConnected=()=>!!wss&&[...wss.clients].some(ws=>ws.authed&&ws.readyState===WebSocket.OPEN&&Date.now()-(ws.appliedAt||0)<5000);
   // Cảnh báo tự tắt khi người dùng đã xử lý: chặn hẳn trình duyệt đó, hoặc bảo bỏ qua.
   // Tính lại mỗi lần chụp thay vì giữ một cờ riêng, để không bao giờ có chuyện danh sách
@@ -303,8 +303,8 @@ app.whenReady().then(()=>{
   // lại bằng HTML. Nút tự vẽ luôn sai một thứ gì đó: vùng snap khi kéo lên mép trên,
   // menu chuột phải của cửa sổ, hành vi ở chế độ tương phản cao, kích thước theo DPI.
   const titleBarOverlay=()=>({color:windowBackground(),
-    symbolColor:nativeTheme.shouldUseDarkColors?'#f2f2f2':'#0b0b0b',height:48});
-  win=new BrowserWindow({width:1000,height:720,minWidth:520,minHeight:600,icon:path.join(__dirname,'../assets/icon.png'),backgroundColor:windowBackground(),title:'The Brain Project',autoHideMenuBar:true,titleBarStyle:'hidden',titleBarOverlay:titleBarOverlay(),webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+    symbolColor:nativeTheme.shouldUseDarkColors?'#f5f5f7':'#1d1d1f',height:52});
+  win=new BrowserWindow({width:1160,height:780,minWidth:540,minHeight:620,icon:path.join(__dirname,'../assets/icon.png'),backgroundColor:windowBackground(),title:'The Brain Project',autoHideMenuBar:true,titleBarStyle:'hidden',titleBarOverlay:titleBarOverlay(),webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
   // Windows tự chạy app với --hidden (xem system 'startup'). Thu nhỏ chứ không ẩn hẳn:
   // ứng dụng chưa có icon khay hệ thống, nên ẩn hẳn là một tiến trình vô hình — kiểu
   // phần mềm mà chính người dùng cũng không biết mình đang chạy cái gì.

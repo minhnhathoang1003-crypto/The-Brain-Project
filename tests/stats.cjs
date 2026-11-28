@@ -65,7 +65,7 @@ async function moApp(dir,tier){
     console.log('§1 không xoá lịch sử',giu+' ngày còn nguyên');
 
     await page.locator('#open-stats').click();
-    await page.locator('#stats[open]').waitFor();
+    await page.locator('#view-analytics').waitFor();
 
     // Mở ra phải luôn ở 7 ngày, không phải khoảng lần trước để lại.
     assert.equal(await page.locator('[data-stats-range="7"].on').count(),1,'mở Thống kê phải bắt đầu ở 7 ngày');
@@ -99,7 +99,6 @@ async function moApp(dir,tier){
     console.log('§6 tổng thời gian   ',tong);
 
     // Màn hình Bản quyền: gỡ mã phải là link nhỏ, không phải nút nổi bật.
-    await page.locator('#stats-close').click();
     await page.locator('#open-setup').click();
     await page.locator('[data-setup-tab="license"]').click();
     assert.equal(await page.locator('[data-system="licenseRemove"].link').count(),1,
@@ -130,7 +129,7 @@ async function moApp(dir,tier){
     assert.equal(thay,7,`bậc Free chỉ được gửi 7 ngày, đang nhận ${thay}`);
 
     await page.locator('#open-stats').click();
-    await page.locator('#stats[open]').waitFor();
+    await page.locator('#view-analytics').waitFor();
     for(const n of [30,90,0])
       assert.equal(await page.locator(`[data-stats-range="${n}"][disabled]`).count(),1,
         `bậc Free phải thấy khoảng ${n||'tất cả'} nhưng không bấm được`);

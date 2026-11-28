@@ -15,13 +15,13 @@ async function mo(dir){
   delete env.ELECTRON_RUN_AS_NODE;
   const app=await electron.launch({args:[root],env});
   const page=await app.firstWindow();page.setDefaultTimeout(8000);
-  await page.waitForFunction(()=>!!document.querySelector('.gate,main.split'));
+  await page.waitForFunction(()=>!!document.querySelector('.gate,.hero-card'));
   await app.evaluate(({ipcMain})=>{
     global.__brainWatcher.stop();
     global.__brainEngine.s.paired=true;global.__brainEngine.commit();
     ipcMain.removeHandler('listApps');ipcMain.handle('listApps',()=>[]);
   });
-  await page.locator('main.split').waitFor();
+  await page.locator('.hero-card').waitFor();
   return {app,page};
 }
 // Trả lời thay cho mọi hộp thoại hệ thống, và ghi lại câu hỏi để kiểm.

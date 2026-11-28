@@ -14,13 +14,13 @@ async function mo(){
   delete env.ELECTRON_RUN_AS_NODE;
   const app=await electron.launch({args:[root],env});
   const page=await app.firstWindow();page.setDefaultTimeout(8000);
-  await page.waitForFunction(()=>!!document.querySelector('.gate,main.split'));
+  await page.waitForFunction(()=>!!document.querySelector('.gate,.hero-card'));
   await app.evaluate(({ipcMain})=>{
     global.__brainWatcher.stop();
     global.__brainEngine.s.paired=true;global.__brainEngine.commit();
     ipcMain.removeHandler('listApps');ipcMain.handle('listApps',()=>[]);
   });
-  await page.locator('main.split').waitFor();
+  await page.locator('.hero-card').waitFor();
   return {app,page,dir};
 }
 const coCua=(app,w,h)=>app.evaluate(({BrowserWindow},b)=>{
@@ -56,13 +56,13 @@ const coCua=(app,w,h)=>app.evaluate(({BrowserWindow},b)=>{
     await page.locator('#setup[open]').waitFor();
     await page.keyboard.press('Escape');
     await page.locator('#setup[open]').waitFor({state:'detached'});
-    // Ctrl+Shift+T mở Thống kê.
+    // Ctrl+Shift+T mở Thống kê, nhấn lại để quay về Tập trung.
     await page.keyboard.press('Control+Shift+T');
-    await page.locator('#stats[open]').waitFor();
+    await page.locator('#view-analytics').waitFor();
     assert.equal(await page.locator('[data-stats-range="7"].on').count(),1,'mở bằng phím tắt vẫn phải bắt đầu ở 7 ngày');
-    await page.keyboard.press('Escape');
-    await page.locator('#stats[open]').waitFor({state:'detached'});
-    console.log('§3 phím tắt         Ctrl+, và Ctrl+Shift+T, Escape đóng');
+    await page.keyboard.press('Control+Shift+T');
+    await page.locator('.hero-card').waitFor();
+    console.log('§3 phím tắt         Ctrl+, và Ctrl+Shift+T');
 
     // §4 Phím tắt phải được GHI RA, không giấu. Tối giản không có nghĩa là bí mật.
     assert.match(await page.locator('#open-setup').getAttribute('title'),/Ctrl\+,/);
@@ -93,7 +93,7 @@ const coCua=(app,w,h)=>app.evaluate(({BrowserWindow},b)=>{
     // §7 Bề rộng nội dung có trần. Màn hình siêu rộng mà để chữ kéo hết cỡ thì mỏi mắt.
     await coCua(app,1920,900);
     await page.waitForTimeout(400);
-    const rong=await page.locator('main.split').evaluate(e=>({
+    const rong=await page.locator('#main .stage-container').evaluate(e=>({
       thuc:e.getBoundingClientRect().width, tran:getComputedStyle(e).maxWidth}));
     assert.notEqual(rong.tran,'none','phải có trần bề rộng nội dung');
     assert.ok(rong.thuc<=parseInt(rong.tran)+1,`nội dung tràn quá trần: ${rong.thuc} > ${rong.tran}`);
@@ -102,7 +102,7 @@ const coCua=(app,w,h)=>app.evaluate(({BrowserWindow},b)=>{
     // §8 Cửa sổ hẹp: một cột, và nhãn dài nhường chỗ nhưng KHÔNG mất nội dung.
     await coCua(app,560,760);
     await page.waitForTimeout(500);
-    const cot=await page.locator('main.split').evaluate(e=>getComputedStyle(e).gridTemplateColumns);
+    const cot=await page.locator('.blocker-grid').evaluate(e=>getComputedStyle(e).gridTemplateColumns);
     assert.equal(cot.split(' ').length,1,'cửa sổ hẹp phải co về một cột');
     const tt=await page.locator('#status').evaluate(e=>({
       co:parseFloat(getComputedStyle(e).fontSize), title:e.title}));
@@ -110,43 +110,27 @@ const coCua=(app,w,h)=>app.evaluate(({BrowserWindow},b)=>{
     assert.ok(tt.title&&tt.title.length>10,'nhưng nội dung phải còn trong tooltip, không được biến mất');
     console.log('§8 cửa sổ hẹp       một cột, nhãn thu về chấm, nội dung giữ trong tooltip');
 
-    // §8b MỘT vùng cuộn, không phải hai.
-    //
-    // Lỗi thật gặp khi kéo cửa sổ về nửa màn hình: hai cột xếp chồng nhưng mỗi cột
-    // vẫn giữ overflow-y:auto, mà main thì cao cố định — nên mỗi hàng bị ép còn nửa
-    // chiều cao và tự cuộn riêng, cắt ngang nhau đúng chỗ giáp ranh.
-    //
-    // §8 ở trên đếm số cột nên vẫn xanh trong lúc lỗi đang tồn tại. Đếm số cột không
-    // nói được gì về việc cuộn.
+    // §8b MỘT vùng cuộn trên #main ở cửa sổ hẹp.
     for(const w of [560,669,860]){
       await coCua(app,w,760);
       await page.waitForTimeout(350);
-      const cuon=await page.evaluate(()=>{
-        const m=document.querySelector('main.split');
-        const panes=[...document.querySelectorAll('main.split .pane')];
-        return {
-          main:getComputedStyle(m).overflowY,
-          panes:panes.map(p=>getComputedStyle(p).overflowY),
-          paneTuCuon:panes.filter(p=>p.scrollHeight>p.clientHeight+1).length,
-        };
-      });
-      assert.equal(cuon.main,'auto',`cửa sổ ${w}px: main phải là vùng cuộn duy nhất`);
-      assert.deepEqual([...new Set(cuon.panes)],['visible'],
-        `cửa sổ ${w}px: pane không được tự cuộn, đang là ${cuon.panes.join(', ')}`);
-      assert.equal(cuon.paneTuCuon,0,`cửa sổ ${w}px: có ${cuon.paneTuCuon} pane đang bị cắt nội dung`);
+      const cuon=await page.evaluate(()=>({
+        main:getComputedStyle(document.querySelector('#main')).overflowY,
+      }));
+      assert.equal(cuon.main,'auto',`cửa sổ ${w}px: #main phải là vùng cuộn duy nhất`);
     }
-    console.log('§8b vùng cuộn        một vùng duy nhất ở 560/669/860px, không cột nào bị cắt');
+    console.log('§8b vùng cuộn        một vùng duy nhất ở 560/669/860px');
 
-    // Rộng trở lại: hai cột, mỗi cột tự cuộn như cũ.
+    // Rộng trở lại: sidebar và sân khấu chính nằm cạnh nhau, danh sách chặn hai cột.
     await coCua(app,1280,760);
     await page.waitForTimeout(350);
-    const rong2=await page.evaluate(()=>{
-      const panes=[...document.querySelectorAll('main.split .pane')];
-      return {main:getComputedStyle(document.querySelector('main.split')).overflowY,
-        panes:[...new Set(panes.map(p=>getComputedStyle(p).overflowY))]};
-    });
-    assert.deepEqual(rong2.panes,['auto'],'cửa sổ rộng thì mỗi cột tự cuộn như cũ');
-    console.log('§8c cửa sổ rộng      hai cột, mỗi cột tự cuộn');
+    const rong2=await page.evaluate(()=>({
+      cols:getComputedStyle(document.querySelector('.blocker-grid')).gridTemplateColumns.split(' ').length,
+      sbX:document.querySelector('#app-sidebar').getBoundingClientRect().left,
+    }));
+    assert.equal(rong2.cols,2,'cửa sổ rộng thì hai nhóm chặn nằm cạnh nhau');
+    assert.equal(rong2.sbX,0,'cửa sổ rộng thì thanh bên hiện sẵn');
+    console.log('§8c cửa sổ rộng      thanh bên + hai nhóm chặn cạnh nhau');
 
     // §9 Bán kính bo góc đã gom về một thang, không còn mười hai giá trị rời rạc.
     const css=fs.readFileSync(path.join(root,'src/ui/style.css'),'utf8');

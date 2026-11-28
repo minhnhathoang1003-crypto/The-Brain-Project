@@ -119,10 +119,10 @@ const {WebSocket}=require('ws');
 
     // §8 Lịch sử: nói rõ Free xem được bao nhiêu ngày và Pro xem được bao lâu.
     await page.locator('#open-stats').click();
-    await page.locator('#stats[open]').waitFor();
+    await page.locator('#view-analytics').waitFor();
     assert.match(await page.locator('.stat-range').innerText(),/7 ngày/,
       'con số tổng chỉ tính trên 7 ngày, phải nói ra chứ đừng để tưởng là tổng mọi thời đại');
-    const ghiChu=page.locator('#stats .pro-note');
+    const ghiChu=page.locator('#view-analytics .pro-note');
     await ghiChu.waitFor();
     const chu=await ghiChu.innerText();
     assert.match(chu,/7 ngày/);

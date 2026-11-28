@@ -14,7 +14,7 @@ async function launch(dir=fs.mkdtempSync(path.join(os.tmpdir(),'brain-flows-')))
   const page=await app.firstWindow();page.setDefaultTimeout(5000);
   const errors=[];app.on('window',p=>p.on('pageerror',e=>errors.push(e.message)));
   page.on('pageerror',e=>errors.push(e.message));
-  await page.waitForFunction(()=>!!document.querySelector('.gate,main.split,#timer'));
+  await page.waitForFunction(()=>!!document.querySelector('.gate,.hero-card,#timer'));
   await app.evaluate(({ipcMain})=>{
     global.__brainWatcher.stop();
     global.__closeCalls=[];
@@ -23,7 +23,7 @@ async function launch(dir=fs.mkdtempSync(path.join(os.tmpdir(),'brain-flows-')))
     ipcMain.removeHandler('listApps');
     ipcMain.handle('listApps',()=>[{exe:'fakegame',name:'Game Kiểm Thử'}]);
   });
-  await page.locator('main.split').waitFor();
+  await page.locator('.hero-card').waitFor();
   return {app,page,dir,errors,port:'47858'};
 }
 // Nối cầu như tiện ích thật: đổi credit cho website đòi tiện ích đang kết nối.
@@ -173,8 +173,7 @@ test('mở trình duyệt rồi mở tiếp website bên trong, không bị kẹ
     await page.locator('[data-action="redeem"][data-id="app:fakegame"]').click();
     await page.locator('#confirm-yes').click();
     await page.waitForFunction(()=>document.querySelectorAll('.open-row').length===1);
-    // Ngõ cụt cũ: cột phải biến mất và không đổi được gì nữa.
-    assert.equal(await page.locator('main.split').count(),1,'vẫn giữ hai cột khi đang có mục mở');
+    assert.equal(await page.locator('.hero-card').count(),1,'vẫn giữ khung chính khi đang có mục mở');
     assert.equal(await page.getByRole('button',{name:'Kết thúc tất cả'}).isVisible(),true);
     // Mở tiếp website bên trong — đây chính là thứ trước đây không làm được.
     await page.locator('[id="m-youtube.com"]').selectOption('10');
@@ -235,7 +234,7 @@ test('hủy chọn bằng Quay lại/Escape, kết quả tải muộn không ph�
     await page.locator('#confirm-no').click();
     await page.getByRole('button',{name:/Bắt đầu tập trung/}).click();
     await page.getByRole('button',{name:'Dừng phiên',exact:true}).click();await page.locator('#confirm-yes').click();
-    await page.locator('main.split').waitFor();
+    await page.locator('.chips').waitFor();
     assert.equal((await page.evaluate(()=>window.brain.get())).session,null);
     assert.deepEqual(errors,[]);
   }finally{await app.close();}

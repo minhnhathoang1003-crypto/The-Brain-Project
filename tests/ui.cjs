@@ -21,36 +21,36 @@ const { _electron:electron }=require('playwright');const fs=require('node:fs');c
     const wrong=new WebSocket('ws://127.0.0.1:47841/bridge',{origin});await new Promise((res,rej)=>{wrong.on('open',()=>wrong.send(JSON.stringify({token:'b'.repeat(64)})));wrong.on('close',res);wrong.on('error',rej);});
     assert.equal((await page.evaluate(()=>window.brain.get())).paired,false,'token sai không tính là đã ghép nối');
 
-    // Ghép nối thật: màn hình mở đầu tự nhường chỗ cho bố cục hai cột.
+    // Ghép nối thật: màn hình mở đầu tự nhường chỗ cho giao diện sidebar + sân khấu chính.
     const ws=new WebSocket('ws://127.0.0.1:47841/bridge',{origin});
     const rules=await new Promise((res,rej)=>{ws.on('open',()=>ws.send(JSON.stringify({token:secret})));ws.once('message',m=>res(JSON.parse(m)));ws.on('error',rej);});
     assert.equal(rules.targets.length,4);assert.deepEqual(rules.grants,[]);
     ws.on('message',()=>ws.send(JSON.stringify({applied:true})));ws.send(JSON.stringify({applied:true}));
     await page.waitForFunction(()=>document.querySelector('#status').textContent==='Đang chặn 4 website');
-    await page.locator('main.split').waitFor();
+    await page.locator('.hero-card').waitFor();
     assert.equal(await page.locator('.row').count(),4);
-    const cols=await page.evaluate(()=>{const l=document.querySelector('.left').getBoundingClientRect(),r=document.querySelector('.right').getBoundingClientRect();return {sideBySide:r.left>=l.right-1,scrollWidth:document.documentElement.scrollWidth,width:innerWidth};});
-    assert(cols.sideBySide,'hai cột nằm cạnh nhau ở cửa sổ mặc định');
+    const cols=await page.evaluate(()=>{const l=document.querySelector('#app-sidebar').getBoundingClientRect(),r=document.querySelector('#main').getBoundingClientRect();return {sideBySide:r.left>=l.right-1,scrollWidth:document.documentElement.scrollWidth,width:innerWidth};});
+    assert(cols.sideBySide,'sidebar và khung chính nằm cạnh nhau ở cửa sổ mặc định');
     assert(cols.scrollWidth<=cols.width+1,'không tràn ngang');
-    assert.equal(await page.locator('.rule').innerText(),'TẬP TRUNG\n25 phút\n→\nNHẬN ĐƯỢC\n5 credit\n→\nĐỔI RA\n5 phút');
+    assert.equal(await page.locator('.rule').innerText(),'Tập trung\n25 phút\n→\nNhận\n5 credit\n→\nĐổi ra\n5 phút');
     await page.screenshot({path:path.join(root,'test-results/main.png'),fullPage:true});
 
     // Chủ đề: ba lựa chọn, lưu lại được.
     await page.locator('#open-setup').click();await page.locator('#setup').waitFor();
     await page.locator('[data-setup-tab="look"]').click();
-    await page.getByRole('button',{name:'Tối',exact:true}).click();
+    await page.locator('.setup-panel').getByRole('button',{name:'Tối',exact:true}).click();
     await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
     assert.equal((await page.evaluate(()=>window.brain.get())).theme,'dark');
-    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(11, 11, 11)');
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(28, 28, 30)');
     // Chụp ở tab có nội dung: tab Giao diện gần như trống nên làm ảnh minh hoạ thì yếu.
     await page.locator('[data-setup-tab="blocker"]').click();
     await page.screenshot({path:path.join(root,'test-results/dark.png'),fullPage:true});
     await page.locator('[data-setup-tab="look"]').click();
-    await page.getByRole('button',{name:'Theo hệ thống',exact:true}).click();
+    await page.locator('.setup-panel').getByRole('button',{name:'Theo hệ thống',exact:true}).click();
     await page.waitForFunction(()=>!document.documentElement.dataset.theme);
-    await page.getByRole('button',{name:'Sáng',exact:true}).click();
+    await page.locator('.setup-panel').getByRole('button',{name:'Sáng',exact:true}).click();
     await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
-    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(255, 255, 255)');
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(245, 245, 247)');
 
     // Khung thời gian tùy chỉnh: bỏ một mốc, thêm một mốc, và màn hình chính đi theo.
     await page.locator('[data-setup-tab="session"]').click();
@@ -96,12 +96,12 @@ const { _electron:electron }=require('playwright');const fs=require('node:fs');c
     assert(Number(growing.replace(',','.'))>0,`credit phải tăng dần, đang là ${growing}`);
     assert.equal(await page.locator('#earning-risk').innerText(),growing,'dòng cảnh báo mất credit khớp số đang tích lũy');
     await page.getByRole('button',{name:'Dừng phiên'}).click();await page.locator('#confirm-yes').click();
-    await page.locator('main.split').waitFor();
+    await page.locator('.chips').waitFor();
     assert.equal((await page.evaluate(()=>window.brain.get())).credits,15,'hủy phiên không cộng gì thêm vào số dư');
 
     // Một phiên trọn vẹn 60 giây cộng đúng 0,2 credit.
     const started=await page.evaluate(()=>window.brain.action('start',{minutes:1}));assert.equal(started.ok,true,started.error);
-    await page.locator('main.split').waitFor({timeout:90000});
+    await page.locator('.chips').waitFor({timeout:90000});
     const s=await page.evaluate(()=>window.brain.get());
     assert.equal(s.credits,15.2,JSON.stringify(s.lastSession));assert.equal(s.todayMinutes,1);
     // Lịch sử: một phiên trọn vẹn và một phiên bị hủy đều được ghi vào đúng ngày hôm nay.
@@ -110,7 +110,7 @@ const { _electron:electron }=require('playwright');const fs=require('node:fs');c
     assert.equal(s.history[0].earned,.2);
     assert.equal(await page.locator('.week-day').count(),7,'dải bảy ngày luôn đủ bảy cột');
     assert.equal(await page.locator('.week-day.now').count(),1);
-    assert.match(await page.locator('.today').innerText(),/Hôm nay 1 phút · 7 ngày qua 1 phút/);
+    assert.match(await page.locator('.weekly-foot').innerText(),/Hôm nay 1 phút[\s\S]*7 ngày 1 phút/);
     const poor=await page.evaluate(()=>window.brain.action('redeem',{id:'youtube.com',minutes:30}));
     assert.equal(poor.ok,false);assert.match(poor.error,/chưa đủ credit/);
 
@@ -149,10 +149,10 @@ const { _electron:electron }=require('playwright');const fs=require('node:fs');c
     assert(!fs.readFileSync(path.join(dir,'brain-data.enc')).includes(Buffer.from('youtube.com')),'dữ liệu trên đĩa được mã hóa');
     await new Promise(r=>{ws.once('close',r);ws.close();});
     await page.waitForFunction(()=>document.querySelector('#status').textContent==='Chưa chặn được website nào');
-    assert.equal(await page.locator('main.split').count(),1,'mất kết nối không đẩy người dùng về màn hình mở đầu');
+    assert.equal(await page.locator('.hero-card').count(),1,'mất kết nối không đẩy người dùng về màn hình mở đầu');
 
     await desktop.close();desktop=null;
-    desktop=await electron.launch({args:[root],env});const reopened=await desktop.firstWindow();await reopened.locator('main.split').waitFor();
+    desktop=await electron.launch({args:[root],env});const reopened=await desktop.firstWindow();await reopened.locator('.hero-card').waitFor();
     const restored=await reopened.evaluate(()=>window.brain.get());
     assert.equal(restored.credits,15.2);assert.equal(restored.targets.length,4);assert.equal(restored.todayMinutes,1);assert.equal(restored.history[0].completed,1,'lịch sử sống sót qua khởi động lại');
     assert.equal(restored.theme,'light');assert.equal(restored.paired,true);assert.deepEqual(restored.presets,[15,25,90]);

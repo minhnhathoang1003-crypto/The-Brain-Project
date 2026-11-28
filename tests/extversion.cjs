@@ -68,7 +68,7 @@ const ORIGIN='chrome-extension://'+'a'.repeat(32);
     const cũ=await nối({});
     assert.deepEqual(cũ,{version:null,outdated:true,wanted:'0.7.0'},
       'tiện ích không khai phiên bản thì phải bị coi là bản cũ');
-    await page.locator('main.split').waitFor();
+    await page.locator('.hero-card').waitFor();
     console.log('không khai gì  → version null, outdated true');
 
     // Bản đúng bằng mức tối thiểu: không phải cảnh báo.
@@ -139,7 +139,7 @@ const ORIGIN='chrome-extension://'+'a'.repeat(32);
     // Lời khai bậy không được tin, nhưng cũng không được làm hỏng việc ghép nối.
     const bậy=await nối({version:'<script>alert(1)</script>'});
     assert.deepEqual(bậy,{version:null,outdated:true,wanted:'0.7.0'});
-    assert.equal(await page.locator('main.split').count(),1,'lời khai bậy không được chặn việc ghép nối');
+    assert.equal(await page.locator('.hero-card').count(),1,'lời khai bậy không được chặn việc ghép nối');
     console.log('khai bậy       → bỏ qua, vẫn ghép nối bình thường');
 
     // Rút dây thì không còn gì để nói về phiên bản nữa.
