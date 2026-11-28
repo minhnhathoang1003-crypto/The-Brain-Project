@@ -270,6 +270,7 @@ code{background:var(--well-bg);border-radius:var(--r1);padding:2px 6px;font-size
   justify-content:center;
 }
 .icon-btn:hover{background:var(--well-bg);color:var(--ink)}
+.icon-btn.sidebar-toggle{display:none}
 
 /* Authentic macOS Segmented Control */
 .macos-segmented{
@@ -523,13 +524,13 @@ button:not(:disabled):active{transform:scale(.97)}
 /* ==========================================================================
    HERO FOCUS CARD ("Phiên tập trung")
    ========================================================================== */
-.hero-card{padding:var(--s6)}
+.hero-card{padding:var(--s5) var(--s6)}
 .hero-head{
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:var(--s3);
-  padding-bottom:var(--s5);
+  padding-bottom:var(--s4);
   border-bottom:1px solid var(--hairline);
   flex-wrap:wrap;
 }
@@ -537,7 +538,7 @@ button:not(:disabled):active{transform:scale(.97)}
 .hero-desc{margin:3px 0 0;font-size:13px;color:var(--ink-2)}
 
 .hero-body{
-  padding:var(--s6) 0 var(--s2);
+  padding:var(--s5) 0 var(--s1);
   display:flex;
   flex-direction:column;
   align-items:center;
@@ -547,8 +548,8 @@ button:not(:disabled):active{transform:scale(.97)}
 /* Circular Focus Ring */
 .focus-ring-wrap{
   position:relative;
-  width:220px;
-  height:220px;
+  width:196px;
+  height:196px;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -1141,7 +1142,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 }
 
 @media (max-width:920px){
-  .sidebar-toggle{display:inline-flex}
+  .icon-btn.sidebar-toggle{display:inline-flex}
   .brand-compact{display:inline-flex}
   .breadcrumb{display:none}
   .macos-sidebar{
