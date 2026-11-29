@@ -4,6 +4,11 @@
 // nếu hai nơi lệch nhau, nên không thể quên cập nhật chỗ này.
 // Chạy lại bằng: node scripts/changelog.cjs
 const CHANGELOG=[
+  {v:"0.8.2", items:[
+    "<b>Giao diện mới theo phong cách macOS Sequoia.</b> Toàn bộ màn hình được thiết kế lại với thanh toolbar frosted glass phía trên, sidebar điều hướng bên trái, và vòng tròn tiến trình SVG ở trung tâm. Chuyển giữa *Tập trung*, *Thống kê* và *Cài đặt* bằng sidebar thay vì các hộp thoại chồng lên nhau.",
+    "<b>Chế độ sáng / tối / theo hệ thống ngay trên thanh tiêu đề.</b> Ba lựa chọn hiện ngay trên toolbar dưới dạng segmented control — không cần vào Cài đặt để đổi giao diện.",
+    "<b>Thống kê hiển thị trực tiếp trong cửa sổ chính</b>, không còn là hộp thoại bật lên nữa. Bấm *Thống kê* trên sidebar là mở ngay tại chỗ.",
+  ]},
   {v:"0.8.1", items:[
     "<b>Bấm dấu X không còn tắt mất bộ chặn nữa.</b> Phần chặn ứng dụng và game chỉ hoạt động khi The Brain Project còn chạy — mà trước đây bấm X là thoát hẳn, tức là bạn vô hiệu hoá một tính năng mình đã trả tiền mà không hề biết. Nay ứng dụng có biểu tượng ở khay hệ thống, và <b>lần đầu bạn đóng cửa sổ thì nó hỏi một lần</b>: thu nhỏ xuống khay, hay thoát hẳn. Trả lời xong là nhớ, không hỏi lại. Đổi ý bất cứ lúc nào trong ⚙ → Ứng dụng. Chặn website không bị ảnh hưởng dù chọn cách nào — tiện ích trình duyệt tự giữ danh sách.",
     "<b>Thu nhỏ xuống khay không giết phiên tập trung.</b> Đang tập trung mà bấm X thì cửa sổ ẩn đi, đồng hồ vẫn chạy, và ứng dụng không hỏi gì cả — chẳng có gì bị huỷ để mà hỏi. Chọn *Thoát* từ menu chuột phải ở khay thì vẫn hỏi lại như cũ, vì lúc đó phiên mất thật.",
