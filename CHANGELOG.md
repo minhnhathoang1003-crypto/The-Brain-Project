@@ -1,5 +1,12 @@
 # Có gì mới
 
+## 0.8.4
+
+- **Giao diện Apple Minimalism (Đen · Trắng · Đỏ `#E2231A`).** Toàn bộ ứng dụng chuyển sang ngôn ngữ thiết kế tối giản chuẩn Apple với thanh công cụ kính mờ (Frosted Toolbar), nút chuyển tab Segmented Control có thanh trượt mượt, thẻ nổi Bento bo góc `18px`, và hệ phông chữ không chân đồng nhất với số đẳng rộng (`tabular-nums`).
+- **Màn hình Tập trung tĩnh lặng & Vòng đồng hồ Hero Ring 276px.** Danh sách chặn được tách khỏi màn hình chính để nhường toàn bộ không gian cho vòng đồng hồ đếm ngược ở trung tâm, bộ chọn thời lượng một tầng kèm thanh kéo tùy chỉnh đóng/mở mượt, và thẻ Dock 7 ngày ở đáy màn hình.
+- **Ngăn kéo trượt Kiểm soát xao nhãng (Slide-over Drawer) & Ma sát chủ đích 1.5 giây.** Bấm vào viên thuốc *Đang chặn* trên thanh công cụ để mở ngăn kéo quản lý Website và Ứng dụng & Game, hỗ trợ nhấn giữ 1.5 giây để tạo khoảng dừng có ý thức trước khi mở khóa tạm.
+- **Thống kê Apple Bento Grid.** Bổ sung 3 thẻ KPI tổng quan và biểu đồ cột viên nang 7 ngày có đường trung bình nét đứt trực quan.
+
 ## 0.8.3
 
 - **Giao diện Swiss Minimalist 3 màu (Đen · Trắng · Đỏ) & khung dọc gọn 440×680px.** Toàn bộ ứng dụng dùng bảng màu tối giản tuyệt đối cùng đường kẻ hairline 1px và mặt chữ số monospace. Cửa sổ mặc định thu về dáng dọc gọn như một tiện ích hệ thống để đặt ở góc màn hình mà không che việc đang làm; kéo rộng trên 850px thì tự bung ra hai cột.

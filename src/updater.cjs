@@ -16,15 +16,19 @@
 const KIEM_TRA_SAU = 8000;        // chờ app ổn định rồi mới hỏi, đừng tranh khởi động
 const KIEM_TRA_LAI_MOI = 6 * 3600 * 1000;  // 6 tiếng một lần cho phiên chạy dài
 
-function createUpdater({ app, autoUpdater, onChange, canInstall }) {
+function createUpdater({ app, autoUpdater, onChange, canInstall, windowsStore = !!process.windowsStore }) {
   // trạng thái: 'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'error'
-  let state = { status: 'idle', version: null, percent: 0, error: null, supported: true };
+  let state = { status: 'idle', version: null, percent: 0, error: null, supported: true, store: false };
 
   const publish = () => { try { onChange(); } catch { /* giao diện đóng rồi */ } };
   const set = next => { state = { ...state, ...next }; publish(); };
 
-  // Chưa đóng gói thì autoUpdater ném lỗi vì không có app-update.yml. Đó là chuyện
-  // bình thường lúc chạy `npm start`, không phải lỗi cần báo cho ai.
+  // Bản cài từ Microsoft Store do chính Store tự cập nhật ngầm (Chính sách 10.2 của Store
+  // cũng cấm bộ tự cập nhật tải file .exe ngoài). Chưa đóng gói (npm start) thì không có app-update.yml.
+  if (windowsStore) {
+    state = { status: 'idle', version: null, percent: 0, error: null, supported: false, store: true };
+    return { snapshot: () => ({ ...state }), check(){}, download(){}, install(){ return { ok:false, error:'Bản Microsoft Store tự động cập nhật qua Store.' }; }, start(){} };
+  }
   if (!app.isPackaged) {
     state = { status: 'idle', version: null, percent: 0, error: null, supported: false };
     return { snapshot: () => ({ ...state }), check(){}, download(){}, install(){ return { ok:false, error:'Chỉ cập nhật được ở bản đã cài đặt.' }; }, start(){} };

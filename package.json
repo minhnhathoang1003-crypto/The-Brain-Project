@@ -1,6 +1,6 @@
 {
   "name": "the-brain-project",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "description": "The Brain Project — một màn hình: tập trung để kiếm credit, đổi credit để mở website gây nghiện.",
   "main": "src/main.cjs",
   "author": "The Brain Project",
@@ -37,6 +37,7 @@
     "shots": "node scripts/shots.cjs",
     "video": "node scripts/demo-video.cjs",
     "build": "electron-builder --win nsis --x64",
+    "build:store": "electron-builder --win appx --x64",
     "pack": "electron-builder --win --dir --x64"
   },
   "dependencies": {
@@ -52,8 +53,17 @@
     "appId": "com.humanos.brain",
     "productName": "The Brain Project",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
+    "protocols": [
+      {
+        "name": "The Brain Project Activation",
+        "schemes": [
+          "thebrainproject"
+        ]
+      }
+    ],
     "files": [
       "src/**/*",
       "assets/icon.png",
@@ -88,6 +98,21 @@
       "shortcutName": "The Brain Project",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
+    },
+    "appx": {
+      "artifactName": "The-Brain-Project-${version}.appx",
+      "applicationId": "TheBrainProject",
+      "identityName": "HongMinhNht.TheBrainProject",
+      "publisher": "CN=E471A899-CCB1-41D1-9A6A-8643EEF7B0F4",
+      "publisherDisplayName": "Hoàng Minh Nhật",
+      "displayName": "The Brain Project",
+      "backgroundColor": "#09090b",
+      "languages": [
+        "vi-VN",
+        "en-US"
+      ],
+      "addAutoLaunchExtension": true,
+      "showNameOnTiles": true
     }
   }
 }

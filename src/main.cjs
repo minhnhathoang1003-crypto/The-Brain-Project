@@ -103,9 +103,12 @@ app.whenReady().then(()=>{
   // chặn đã có nó mà cảnh báo vẫn còn treo.
   const uncoveredNow=()=>uncovered&&!uncoveredBoQua.has(uncovered.exe)
     &&!engine.s.targets.some(t=>t.exe===uncovered.exe) ? uncovered : null;
-  // Đọc thẳng từ Windows chứ không giữ một bản sao trong dữ liệu của app: người dùng có
-  // thể tắt mục này trong Task Manager, và lúc đó bản sao sẽ nói dối.
-  const khởiĐộngCùng=()=>{try{return !!app.getLoginItemSettings({path:process.execPath,args:['--hidden']}).openAtLogin;}catch{return false;}};
+  // Đọc từ Windows khi khởi động, khi focus cửa sổ, hoặc khi người dùng bật/tắt mục này —
+  // không gọi Registry mỗi giây trong vòng lặp nền.
+  let cachedStartup=false;
+  const refreshStartup=()=>{try{cachedStartup=!!app.getLoginItemSettings({path:process.execPath,args:['--hidden']}).openAtLogin;}catch{cachedStartup=false;}return cachedStartup;};
+  refreshStartup();
+  const khởiĐộngCùng=()=>cachedStartup;
   // Bản tiện ích đang nối. null nghĩa là bản cũ tới mức chưa biết tự khai phiên bản.
   // Lấy kết nối MỚI NHẤT, không phải cái đầu tiên gặp. Lúc tiện ích nối lại (cập nhật
   // xong, bật lại trình duyệt), dây cũ còn thoi thóp trong wss.clients thêm một nhịp —
@@ -125,7 +128,24 @@ app.whenReady().then(()=>{
       return extensionConnected()?{version:v,outdated:!v||cũHơn(v,MIN_EXTENSION),wanted:MIN_EXTENSION}:null;})(),bridgeError,platform:process.platform,version:app.getVersion(),update:updater?updater.snapshot():null,uncovered:uncoveredNow(),startup:khởiĐộngCùng(),packaged:app.isPackaged,extensionUrl:EXTENSION_URL}});
   let capNhatKhay=()=>{};
   let sendMini=()=>{};
-  const broadcast=()=>{const snap=snapshot();if(win&&!win.isDestroyed())win.webContents.send('state',snap);sendMini(snap);capNhatKhay();if(wss)for(const ws of wss.clients)if(ws.authed&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(engine.rules()));};
+  let lastRulesKey='', lastRulesSentAt=0;
+  const broadcast=(force=true)=>{
+    const snap=snapshot();
+    if(win&&!win.isDestroyed()&&(force||win.isVisible()))win.webContents.send('state',snap);
+    sendMini(snap);
+    capNhatKhay();
+    if(wss){
+      const rules=engine.rules();
+      const rulesKey=JSON.stringify({...rules,now:0});
+      const now=Date.now();
+      if(force||rulesKey!==lastRulesKey||now-lastRulesSentAt>=2500){
+        lastRulesKey=rulesKey;
+        lastRulesSentAt=now;
+        const payload=JSON.stringify(rules);
+        for(const ws of wss.clients)if(ws.authed&&ws.readyState===WebSocket.OPEN)ws.send(payload);
+      }
+    }
+  };
 
   // Kiểm lại bản quyền với máy chủ hai tuần một lần. Chạy trễ và không chờ: khởi động
   // không bao giờ được phụ thuộc vào mạng. Không nối được thì bản ghi giữ nguyên.
@@ -188,7 +208,7 @@ app.whenReady().then(()=>{
   server.listen(PORT,'127.0.0.1');
   const fromWindow=(event,window)=>!!window&&!window.isDestroyed()&&event.sender===window.webContents&&event.senderFrame===window.webContents.mainFrame;
   function verify(event){if(!fromWindow(event,win))throw Error('Không được phép.');}
-  ipcMain.handle('state',e=>{verify(e);return snapshot();});
+  ipcMain.handle('state',e=>{verify(e);refreshStartup();return snapshot();});
   ipcMain.handle('listApps',async e=>{verify(e);return listWindows();});
   // Menu chuột phải do CHÍNH WINDOWS vẽ, không phải một cái div giả trong HTML.
   //
@@ -269,6 +289,7 @@ app.whenReady().then(()=>{
       // nó sẽ còn đó sau khi thư mục dự án bị xoá. Chỉ bản đã cài mới được ghi.
       if(!app.isPackaged) throw Error('Chỉ bản đã cài mới đặt được mục khởi động cùng Windows.');
       app.setLoginItemSettings({openAtLogin:bật,path:process.execPath,args:['--hidden']});
+      refreshStartup();
       broadcast();
       return {ok:true,message:bật?'Sẽ tự chạy cùng Windows, mở ra ở dạng thu nhỏ.':'Sẽ không tự chạy cùng Windows nữa.'};
     }
@@ -307,11 +328,11 @@ app.whenReady().then(()=>{
   // menu chuột phải của cửa sổ, hành vi ở chế độ tương phản cao, kích thước theo DPI.
   const titleBarOverlay=()=>({color:windowBackground(),
     symbolColor:nativeTheme.shouldUseDarkColors?'#f4f4f5':'#09090b',height:56});
-  win=new BrowserWindow({width:450,height:680,minWidth:400,minHeight:560,icon:path.join(__dirname,'../assets/icon.png'),backgroundColor:windowBackground(),title:'The Brain Project',autoHideMenuBar:true,titleBarStyle:'hidden',titleBarOverlay:titleBarOverlay(),webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  win=new BrowserWindow({width:450,height:680,minWidth:400,minHeight:560,show:false,icon:path.join(__dirname,'../assets/icon.png'),backgroundColor:windowBackground(),title:'The Brain Project',autoHideMenuBar:true,titleBarStyle:'hidden',titleBarOverlay:titleBarOverlay(),webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
 
   // ── Mini Floating Bar (Trạng thái 0: siêu mảnh chỉ hiện đúng đồng hồ đếm ngược) ──
   const miniVisible=()=>!!mini&&!mini.isDestroyed()&&mini.isVisible();
-  sendMini=(snap=snapshot())=>{if(mini&&!mini.isDestroyed())mini.webContents.send('mini',snap);};
+  sendMini=(snap=snapshot(),force=false)=>{if(mini&&!mini.isDestroyed()&&(force||mini.isVisible()))mini.webContents.send('mini',snap);};
   function showMini(){
     if(!mini||mini.isDestroyed()){
       let x=undefined,y=undefined;
@@ -326,7 +347,7 @@ app.whenReady().then(()=>{
       mini.webContents.on('will-navigate',e=>e.preventDefault());
       mini.on('closed',()=>{mini=null;capNhatKhay();});
     }
-    const push=()=>sendMini();
+    const push=()=>sendMini(snapshot(),true);
     if(mini.webContents.isLoading())mini.webContents.once('did-finish-load',push);else push();
     mini.setAlwaysOnTop(true,'screen-saver');
     mini.showInactive();
@@ -358,18 +379,26 @@ app.whenReady().then(()=>{
       if(win&&!win.isDestroyed())win.webContents.send('activation',{ok:false,message:err.message});
     }
   }
+  let lastTrayKey='';
   capNhatKhay=()=>{
     if(!tray)return;
     const s=engine.s.session;
     const credits=fmtNum(engine.s.credits);
     const soMuc=engine.s.targets.length;
     const coGrant=engine.s.grants.some(g=>g.until>Date.now());
-    const muc=[];
+    const miniOn=miniVisible();
+    let con='', awayWait=false;
     if(s){
-      const awayWait=s.mode==='away'&&!s.lockedAt;
-      const con=awayWait
+      awayWait=s.mode==='away'&&!s.lockedAt;
+      con=awayWait
         ? `${Math.max(0,Math.ceil((s.armedUntil-Date.now())/1000))} giây để khoá máy`
         : fmtMMSS(s.durationMs-s.elapsedMs);
+    }
+    const trayKey=`${s?(awayWait?'w':'s')+con:'i'}|${credits}|${soMuc}|${coGrant?1:0}|${miniOn?1:0}`;
+    if(trayKey===lastTrayKey)return;
+    lastTrayKey=trayKey;
+    const muc=[];
+    if(s){
       tray.setToolTip(`The Brain Project — ${awayWait?'Chờ khoá máy (Win+L)':'Đang tập trung · còn '+con}`);
       muc.push(
         {label:awayWait?`● Chờ khoá màn hình (${con})`:`● Đang tập trung · còn ${con}`,enabled:false},
@@ -391,7 +420,7 @@ app.whenReady().then(()=>{
     }
     muc.push(
       {type:'separator'},
-      {label:miniVisible()?'Ẩn thanh đồng hồ nổi (Mini Bar)':'◰ Thanh đồng hồ nổi (Mini Bar)',click:()=>toggleMini(false)},
+      {label:miniOn?'Ẩn thanh đồng hồ nổi (Mini Bar)':'◰ Thanh đồng hồ nổi (Mini Bar)',click:()=>toggleMini(false)},
       {label:'Mở The Brain Project',click:hien},
       {type:'separator'},
       {label:'Thoát',click:()=>{if(win&&!win.isDestroyed())win.close();else app.quit();}}
@@ -407,15 +436,22 @@ app.whenReady().then(()=>{
     capNhatKhay();
   }
   dungKhay();
-  // Có khay rồi thì ẩn hẳn mới là đúng: ứng dụng vẫn nhìn thấy được ở khay, không phải
-  // một tiến trình vô hình. Trước đây phải thu nhỏ vì chưa có chỗ nào để tìm lại nó.
-  if(process.argv.includes('--hidden')) win.once('ready-to-show',()=>win.hide());
-  nativeTheme.on('updated',()=>{if(win&&!win.isDestroyed()){
-    win.setBackgroundColor(windowBackground());
-    // Ba nút cửa sổ do Windows vẽ, nên chính ứng dụng phải báo màu mới cho nó —
-    // thiếu dòng này thì sang chủ đề tối là nút đen nằm trên nền đen.
-    try{win.setTitleBarOverlay(titleBarOverlay());}catch{}
-  }});
+  win.once('ready-to-show',()=>{
+    if(process.argv.includes('--hidden'))return;
+    if(win.isMaximized())win.unmaximize();
+    win.setContentSize(450,680);
+    win.show();
+  });
+  nativeTheme.on('updated',()=>{
+    const bg=windowBackground();
+    if(win&&!win.isDestroyed()){
+      win.setBackgroundColor(bg);
+      try{win.setTitleBarOverlay(titleBarOverlay());}catch{}
+    }
+    if(mini&&!mini.isDestroyed())mini.setBackgroundColor(bg);
+  });
+  win.on('show',()=>{if(win&&!win.isDestroyed())win.webContents.send('state',snapshot());});
+  win.on('focus',()=>{refreshStartup();});
   win.loadFile(path.join(__dirname,'ui/index.html'));
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());
   win.on('close',e=>{
@@ -509,7 +545,7 @@ app.whenReady().then(()=>{
   if(process.env.BRAIN_TEST_DIR){global.__brainWatcher=watcher;global.__brainEngine=engine;}
 
   interval=setInterval(()=>{
-    engine.tick(powerMonitor.getSystemIdleTime());broadcast();
+    engine.tick(powerMonitor.getSystemIdleTime());broadcast(false);
     // Hết giờ mở hoặc vừa bật khóa: lớp phủ phải theo kịp mà không cần đổi cửa sổ.
     const exe=watcher?.current?.exe;
     if(exe&&!inGrace(exe)){

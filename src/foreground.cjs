@@ -24,16 +24,24 @@ public class BrainFg {
   public static string Title(IntPtr h){ StringBuilder b=new StringBuilder(256); GetWindowTextW(h,b,256); return b.ToString(); }
 }
 "@
-$last=''
+$lastH=[IntPtr]::Zero
+$lastExe=''
 while($true){
-  if($Host.UI.RawUI -ne $null){}
   $h=[BrainFg]::GetForegroundWindow()
-  $procId=0
-  [void][BrainFg]::GetWindowThreadProcessId($h,[ref]$procId)
-  $p=Get-Process -Id $procId -ErrorAction SilentlyContinue
-  $line='FG|'+$(if($p){$p.ProcessName}else{''})+'|'+[BrainFg]::Title($h)
-  if($line -ne $last){ Write-Output $line; $last=$line }
-  Start-Sleep -Milliseconds 900
+  if($h -ne $lastH){
+    $lastH=$h
+    $procId=0
+    [void][BrainFg]::GetWindowThreadProcessId($h,[ref]$procId)
+    $exe=''
+    if($procId -gt 0){
+      try { $exe=[System.Diagnostics.Process]::GetProcessById($procId).ProcessName } catch {}
+    }
+    if($exe -ne $lastExe){
+      $lastExe=$exe
+      Write-Output ('FG|'+$exe+'|'+[BrainFg]::Title($h))
+    }
+  }
+  Start-Sleep -Milliseconds 500
 }
 `;
 

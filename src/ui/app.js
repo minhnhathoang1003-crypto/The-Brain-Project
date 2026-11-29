@@ -1,6 +1,8 @@
 let state=null,minutes=25,custom=false,lastSignature='',toastTimer,dialogRevision=0;
 let activeView='focus',sessionMode='onscreen',statsRange=7,setupTab='blocker';
 let redeemTargetId=null,redeemMinutes=5;
+let drawerOpen=false,drawerTab='websites',expandedUnlockId=null,unlockDurationChoice=5;
+let holdFrameId=null,holdStartTime=0,activeHoldItemId=null;
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -11,12 +13,40 @@ const earned=s=>num(Number((Math.min(s.elapsedMs,s.durationMs)/60000/state.ratio
 const openGrants=()=>state.grants.filter(g=>g.until>state.now);
 const grantFor=id=>openGrants().find(g=>g.targetId===id);
 const locked=()=>!!state.lockUntil&&state.lockUntil>state.now;
-const RING_CIRCUMFERENCE=2*Math.PI*112;
+const RING_CIRCUMFERENCE=2*Math.PI*126; // ~791.68
+const HOLD_DURATION_MS=1500;
 
 function effectiveTheme(){
   if(!state||state.theme==='system')
     return window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
   return state.theme;
+}
+
+function positionSegmentedThumb(containerEl,thumbEl){
+  if(!containerEl||!thumbEl)return;
+  const activeBtn=containerEl.querySelector('.segmented-btn.is-active, .segmented-btn.on');
+  if(!activeBtn||!activeBtn.offsetWidth)return;
+  const offsetLeft=activeBtn.offsetLeft-3;
+  if(!thumbEl.style.width){
+    thumbEl.style.transition='none';
+    thumbEl.style.width=`${activeBtn.offsetWidth}px`;
+    thumbEl.style.transform=`translateX(${offsetLeft}px)`;
+    void thumbEl.offsetWidth;
+    thumbEl.style.transition='';
+  } else {
+    thumbEl.style.width=`${activeBtn.offsetWidth}px`;
+    thumbEl.style.transform=`translateX(${offsetLeft}px)`;
+  }
+}
+
+function updateSliderTrackFill(){
+  const slider=$('#custom-slider');
+  if(!slider)return;
+  const min=Number(slider.min)||1;
+  const max=Number(slider.max)||180;
+  const val=Number(slider.value)||minutes;
+  const pct=((val-min)/(max-min))*100;
+  slider.style.background=`linear-gradient(to right, var(--accent-red) 0%, var(--accent-red) ${pct}%, var(--bg-badge-subtle) ${pct}%, var(--bg-badge-subtle) 100%)`;
 }
 
 function lastDays(n){
@@ -60,7 +90,7 @@ function ask(title,text,callback){
   $('#confirm-yes').onclick=()=>{$('#confirm').close();callback();};
 }
 
-// ── Dải quy đổi credit (Minimalist Swiss Caption) ────────────────────────────
+// ── Dải quy đổi 5:1 (Apple Subtle Pill Caption) ─────────────────────────────
 function ruleStrip(m){
   return `<dl class="rule">
     <div class="rule-item"><dt>Tập trung</dt><dd id="rule-minutes">${m} phút</dd></div>
@@ -71,10 +101,10 @@ function ruleStrip(m){
   </dl>`;
 }
 
-const SWISS_BRAIN_SVG=`<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M8 2.5v11" />
-  <path d="M8 4.5C6.2 4.5 5 5.4 5 6.8c0 .8.4 1.4 1 1.7-.9.4-1.5 1.2-1.5 2.2 0 1.4 1.2 2.3 3.5 2.3" />
-  <path d="M8 4.5c1.8 0 3 .9 3 2.3 0 .8-.4 1.4-1 1.7.9.4 1.5 1.2 1.5 2.2 0 1.4-1.2 2.3-3.5 2.3" />
+const APPLE_BRAIN_SVG=`<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M10 4.2v11.6" />
+  <path d="M10 5.5C8.9 4.3 6.7 4.4 5.9 6c-1.4.4-2.1 2-1.4 3.4-.8 1.2-.4 3 .9 3.6.5 1.5 2.4 2.2 3.8 1.3.4-.2.6-.5.8-.8" />
+  <path d="M10 5.5c1.1-1.2 3.3-1.1 4.1.5 1.4.4 2.1 2 1.4 3.4.8 1.2.4 3-.9 3.6-.5 1.5-2.4 2.2-3.8 1.3-.4-.2-.6-.5-.8-.8" />
 </svg>`;
 
 // ── Cảnh báo & Pro Note ─────────────────────────────────────────────────────
@@ -103,32 +133,85 @@ function proNote(text){
     <button class="ghost small" data-system="openBuy">Xem bản Pro</button></div>`;
 }
 
-// ── Dòng Website / Ứng dụng bị chặn ─────────────────────────────────────────
+// ── Dòng Website / Ứng dụng bị chặn trong Slide-over Drawer ──────────────────
 function siteRow(t){
   const label=t.domain||t.name||t.exe;
   const g=grantFor(t.id);
-  return `<div class="row" data-target-id="${esc(t.id)}">
-    <span class="mark ${g?'unlocked':''}">${t.exe?'▣':esc(label[0].toUpperCase())}</span>
-    <span class="domain" title="${esc(t.exe?t.exe+'.exe':label)}">${esc(label)}</span>
-    ${g
-      ? `<b class="open-left" data-left="${esc(t.id)}">${mmss(g.until-state.now)}</b>
-         <button class="ghost small" data-action="endGrant" data-id="${esc(t.id)}">Kết thúc</button>`
-      : `<select class="field mins" id="m-${esc(t.id)}" aria-label="Số phút mở ${esc(t.domain||t.name)}">${state.packs.map(n=>`<option value="${n}" ${n===5?'selected':''}>${n} phút</option>`).join('')}</select>
-         <button class="ghost small" data-action="redeem" data-id="${esc(t.id)}" ${locked()||state.session?'disabled':''}>Mở</button>`}
-    ${locked()?'<span class="locked-x" aria-hidden="true">·</span>':`<button class="x" data-action="targetDelete" data-id="${esc(t.id)}" aria-label="Bỏ chặn ${esc(t.domain||t.name)}">×</button>`}
+  const isExpanded=expandedUnlockId===t.id&&!g;
+  const disabledUnlock=locked()||!!state.session;
+  const cost=unlockDurationChoice;
+  const canAfford=state.credits>=cost;
+  const remainingAfter=num(Number((state.credits-cost).toFixed(2)));
+
+  let unlockPanel='';
+  if(isExpanded){
+    unlockPanel=`<div class="hold-unlock-panel">
+      <div class="row-main">
+        <span class="sheet-sub">Thời lượng mở khóa</span>
+        <div class="row-controls">
+          ${state.packs.map(m=>`<button type="button" data-action="set-unlock-dur" data-mins="${m}"
+            class="preset-pill ${unlockDurationChoice===m?'is-active':''}" style="padding:3px 10px;font-size:12px">
+            ${m} phút
+          </button>`).join('')}
+        </div>
+      </div>
+      <div class="sheet-sub tabular-nums" style="color:${canAfford?'var(--text-secondary)':'var(--accent-red)'}">
+        ${canAfford
+          ? `Trừ <strong style="color:var(--text-primary)">${cost} phút thưởng</strong> (còn ${remainingAfter} phút)`
+          : `Không đủ phút thưởng (hiện còn ${num(state.credits)} phút)`}
+      </div>
+      <button type="button" data-action="hold-unlock" data-id="${esc(t.id)}" ${canAfford&&!disabledUnlock?'':'disabled'}
+        class="hold-unlock-btn">
+        <div class="hold-unlock-fill" data-fill-for="${esc(t.id)}"></div>
+        <span class="hold-unlock-content">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" />
+            <path d="M5.5 7V5a2.5 2.5 0 0 1 4.8-1" />
+          </svg>
+          <span data-hold-label="${esc(t.id)}">Giữ 1.5 giây để mở khóa</span>
+        </span>
+      </button>
+    </div>`;
+  }
+
+  return `<div class="inset-row row" data-target-id="${esc(t.id)}">
+    <div class="row-main">
+      <div class="row-left">
+        <span class="mark ${g?'unlocked':''}">${t.exe?esc((t.name||t.exe)[0].toUpperCase()):esc(label[0].toUpperCase())}</span>
+        <div class="row-meta">
+          <span class="domain" title="${esc(t.exe?t.exe+'.exe':label)}">${esc(label)}</span>
+          <div class="row-sub">
+            ${g
+              ? `<span class="status-dot-red status-dot-pulsing"></span><b class="open-left" data-left="${esc(t.id)}">${mmss(g.until-state.now)}</b>`
+              : `<span>Đang chặn</span>`}
+          </div>
+        </div>
+      </div>
+      <div class="row-controls">
+        ${g
+          ? `<button class="ghost small" data-action="endGrant" data-id="${esc(t.id)}">Kết thúc</button>`
+          : `<select class="field mins" id="m-${esc(t.id)}" aria-label="Số phút mở ${esc(t.domain||t.name)}">${state.packs.map(n=>`<option value="${n}" ${n===5?'selected':''}>${n} phút</option>`).join('')}</select>
+             <button class="ghost small" data-action="redeem" data-id="${esc(t.id)}" ${disabledUnlock?'disabled':''}>Mở</button>
+             <button class="ghost small" data-action="toggle-unlock" data-id="${esc(t.id)}" ${disabledUnlock?'disabled':''} title="Nhấn giữ 1.5s để mở tạm">${isExpanded?'Đóng':'1.5s'}</button>`}
+        ${locked()?'<span class="locked-x" aria-hidden="true">·</span>':`<button class="x" data-action="targetDelete" data-id="${esc(t.id)}" aria-label="Bỏ chặn ${esc(t.domain||t.name)}">×</button>`}
+      </div>
+    </div>
+    ${unlockPanel}
   </div>`;
 }
 
-// ── 2A. Swiss Minimalist Timer Hero (Unboxed Centerpiece) ───────────────────
+// ── 2.1 – 2.4 Apple Focus Hero Ring & Controls ──────────────────────────────
 function focusHeroCard(){
   const s=state.session;
   const grants=openGrants();
 
-  let offset=0;
+  let offset=RING_CIRCUMFERENCE;
+  let arcClass='timer-progress-arc opacity-0';
   let microClass='';
   let microText=sessionMode==='away'?'Ngoài máy':'Sẵn sàng';
   let displayId='timer-display';
   let displayVal=`${String(minutes).padStart(2,'0')}:00`;
+  let rewardHintText=`+${creditsFor(minutes)} phút thưởng`;
   let extraBody='';
 
   if(s){
@@ -140,21 +223,24 @@ function focusHeroCard(){
       microText='Chờ bạn khoá máy';
       displayId='timer';
       displayVal=String(con);
+      rewardHintText=`Mục tiêu +${goal} phút thưởng`;
       extraBody=`<div class="warn"><b>Nhấn Win+L để khoá màn hình.</b><br>Mở khoá trước khi hết giờ là mất toàn bộ credit của phiên.</div>
         <div class="hero-cta"><button class="ghost danger big" data-action="cancel">Dừng phiên</button></div>`;
     } else {
-      const ratio=s.durationMs>0?Math.min(1,Math.max(0,1-s.elapsedMs/s.durationMs)):0;
+      const ratio=s.durationMs>0?Math.min(1,Math.max(0.015,s.elapsedMs/s.durationMs)):0.015;
       offset=RING_CIRCUMFERENCE*(1-ratio);
+      arcClass='timer-progress-arc timer-progress-running';
       microClass=s.warnUntil?'warn':'running';
       microText=s.warnUntil?'Cảnh báo vắng mặt':away?'Ngoài máy':'Đang tập trung';
       displayId='timer';
       displayVal=mmss(s.durationMs-s.elapsedMs);
+      rewardHintText=`+${goal} phút thưởng khi hoàn tất`;
       const canhBao=!away&&s.warnUntil
         ? `<div class="warn"><b>Bạn còn ở đó không?</b> Phiên sẽ huỷ sau <b id="idle-left">${Math.max(0,Math.ceil((s.warnUntil-state.now)/1000))}</b> giây nếu không có thao tác nào.<br>Chạm phím hoặc chuột là tiếp tục — không cần bấm gì ở đây.</div>`
         : '';
       extraBody=`${canhBao}
         <div class="progress"><i id="bar" style="width:${Math.min(100,s.elapsedMs/s.durationMs*100)}%"></i></div>
-        <div class="macos-subcard earning">
+        <div class="apple-card earning">
           <div class="earning-top">
             <span class="earning-now" id="earning">${earned(s)}</span>
             <span class="earning-goal">/ ${goal} credit</span>
@@ -166,12 +252,15 @@ function focusHeroCard(){
     }
   } else if(grants.length){
     const soonest=Math.min(...grants.map(g=>g.until));
+    offset=0;
+    arcClass='timer-progress-arc timer-progress-running';
     microClass='warn';
     microText='Đang mở tạm';
     displayId='grant-timer-display';
     displayVal=mmss(soonest-state.now);
-    extraBody=`<div class="macos-subcard open-now">
-      <div class="card-kicker">Đang mở bằng credit</div>
+    rewardHintText=`Còn ${num(state.credits)} phút thưởng`;
+    extraBody=`<div class="apple-card open-now">
+      <div class="card-kicker">Đang mở bằng phút thưởng</div>
       ${grants.map(g=>`<div class="open-row">
         <span class="domain">${esc(g.name||g.domain||g.targetId)}</span>
         <b class="open-left" data-left="${esc(g.targetId)}">${mmss(g.until-state.now)}</b>
@@ -180,38 +269,54 @@ function focusHeroCard(){
       <button class="ghost full" data-action="endAll">Kết thúc tất cả</button>
     </div>`;
   } else {
-    extraBody=`<div class="chips">
-        ${state.presets.map(m=>`<button class="chip-btn ${!custom&&minutes===m?'on':''}" data-preset="${m}">${m} phút</button>`).join('')}
-        <button class="chip-btn ${custom?'on':''}" data-preset="custom">Khác</button>
+    extraBody=`<div id="durationControls" class="duration-controls">
+        <div class="chips">
+          ${state.presets.map(m=>`<button type="button" class="chip-btn preset-pill ${!custom&&minutes===m?'on is-active':''}" data-preset="${m}">${m} phút</button>`).join('')}
+          <button type="button" class="chip-btn preset-pill ${custom?'on is-active':''}" data-preset="custom">Khác</button>
+        </div>
+        <div id="customSliderWrap" class="slider-collapse ${custom?'is-open':''}">
+          <div class="custom-drawer">
+            <span class="custom-drawer-label">Thời lượng</span>
+            <input id="custom-slider" class="custom-slider apple-slider" type="range" min="1" max="180" value="${minutes}" aria-label="Thanh kéo số phút tập trung">
+            <div class="custom-num-box">
+              <input id="custom" type="number" min="1" max="180" value="${minutes}" aria-label="Số phút tập trung">
+              <span class="custom-num-unit">p</span>
+            </div>
+          </div>
+        </div>
       </div>
-      ${custom?`<div class="macos-subcard custom-drawer">
-        <span>Tuỳ chỉnh:</span>
-        <input id="custom-slider" class="custom-slider" type="range" min="1" max="180" value="${minutes}" aria-label="Thanh kéo số phút tập trung">
-        <input id="custom" class="field narrow" type="number" min="1" max="180" value="${minutes}" aria-label="Số phút tập trung">
-      </div>`:''}
       <div class="hero-cta">
-        <button class="primary big" data-action="start">
-          <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2.5 1.75L10.25 6L2.5 10.25V1.75Z"/></svg>
+        <button id="startFocusBtn" type="button" class="primary big apple-cta-primary" data-action="start">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M4 2.6C3.3 2.2 2.5 2.7 2.5 3.5v9c0 .8.8 1.3 1.5.9l8-4.5c.7-.4.7-1.4 0-1.8L4 2.6z" />
+          </svg>
           <span>Bắt đầu tập trung · <span id="start-label">${minutes} phút</span></span>
         </button>
-      </div>
-      ${ruleStrip(minutes)}`;
+        ${ruleStrip(minutes)}
+      </div>`;
   }
 
   return `<section class="hero-card">
-    <div class="mode-tabs" role="tablist" aria-label="Chế độ tập trung">
-      <button type="button" class="mode-tab ${sessionMode==='onscreen'?'on':''}" data-mode="onscreen" ${s?'disabled':''}
-        title="Tính giờ khi bạn đang dùng máy. Rời máy quá lâu thì ứng dụng hỏi lại trước khi huỷ.">Trên máy</button>
-      <button type="button" class="mode-tab ${sessionMode==='away'?'on':''}" data-mode="away" ${s?'disabled':''}
-        title="Cho việc không cần máy tính. Tính giờ bằng thời gian màn hình bị khoá — bắt đầu xong, nhấn Win+L.">Ngoài máy</button>
+    <div class="mode-wrap">
+      <div id="modeSegment" class="segmented-control mode-tabs" role="tablist" aria-label="Chế độ tập trung">
+        <div id="modeThumb" class="segmented-thumb"></div>
+        <button type="button" role="tab" aria-selected="${sessionMode==='onscreen'}" class="segmented-btn mode-tab ${sessionMode==='onscreen'?'on is-active':''}" data-mode="onscreen" ${s?'disabled':''}
+          title="Tính giờ khi bạn đang dùng máy. Rời máy quá lâu thì ứng dụng hỏi lại trước khi huỷ.">Trên máy</button>
+        <button type="button" role="tab" aria-selected="${sessionMode==='away'}" class="segmented-btn mode-tab ${sessionMode==='away'?'on is-active':''}" data-mode="away" ${s?'disabled':''}
+          title="Cho việc không cần máy tính. Tính giờ bằng thời gian màn hình bị khoá — bắt đầu xong, nhấn Win+L.">Ngoài máy</button>
+      </div>
+      <p id="offlineHint" class="offline-hint ${sessionMode==='away'?'is-open':''}">
+        Tập trung rời khỏi màn hình · Tự động ghi nhận thời gian khi khóa máy (Win+L)
+      </p>
     </div>
 
     <div class="hero-body">
       <div class="focus-ring-wrap">
-        <svg class="focus-ring-svg" viewBox="0 0 240 240" aria-hidden="true">
-          <circle cx="120" cy="120" r="112" fill="none" stroke="var(--ring-track)" stroke-width="1.75"/>
-          <circle id="focus-progress-arc" cx="120" cy="120" r="112" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"
-            stroke-dasharray="${RING_CIRCUMFERENCE.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/>
+        <svg class="focus-ring-svg" viewBox="0 0 276 276" aria-hidden="true">
+          <circle cx="138" cy="138" r="126" fill="none" stroke="var(--ring-track)" stroke-width="4.5"/>
+          <circle id="focus-progress-arc" cx="138" cy="138" r="126" fill="none" stroke="var(--accent-red)" stroke-width="4.5" stroke-linecap="round"
+            stroke-dasharray="${RING_CIRCUMFERENCE.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"
+            class="${arcClass}" style="${!s&&!grants.length?'opacity:0':'opacity:1'}"/>
         </svg>
         <div class="focus-ring-center">
           <div id="${displayId}" class="figure">${displayVal}</div>
@@ -219,6 +324,7 @@ function focusHeroCard(){
             <span class="timer-micro-dot"></span>
             <span id="timer-sub-label">${microText}</span>
           </div>
+          <div id="timerRewardHint" class="timer-reward-hint">${rewardHintText}</div>
         </div>
       </div>
       ${extraBody}
@@ -226,17 +332,18 @@ function focusHeroCard(){
   </section>`;
 }
 
-// ── 2C. Ultra-Minimal Weekly Rhythm Footer Strip ────────────────────────────
+// ── 2.5 Bottom 7-Day Dock Card (Unified Elevated Apple Card) ─────────────────
 function weeklyFooterStrip(){
   const days=lastDays(7);
-  const peak=Math.max(25,...days.map(d=>d.minutes));
+  const peak=Math.max(50,...days.map(d=>d.minutes));
   const weekTotal=days.reduce((n,d)=>n+d.minutes,0);
 
-  return `<footer class="weekly-strip">
-    <div class="week-bars" aria-label="Biểu đồ 7 ngày trong tuần">
+  return `<section class="apple-card weekly-strip" aria-label="Tóm tắt 7 ngày gần nhất">
+    <div id="dockMiniChart" class="week-bars" aria-label="Biểu đồ 7 ngày trong tuần">
       ${days.map(d=>{
-        const h=d.minutes?Math.max(8,Math.round(d.minutes/peak*18)):2;
-        return `<div class="week-day ${d.minutes?'has':''} ${d.today?'now':''}" data-nav="analytics" title="${d.day}: ${d.minutes} phút">
+        const h=d.minutes?Math.max(8,Math.round(d.minutes/peak*26)):5;
+        return `<div class="week-day mini-day-col ${d.minutes?'has':''} ${d.today?'now':''}" tabindex="0" data-nav="analytics" title="${d.day}: ${d.minutes} phút">
+          <div class="mini-day-tip tabular-nums">${d.day}: ${d.minutes} phút</div>
           <div class="week-track"><i style="height:${h}px"></i></div>
           <span>${d.label}</span>
         </div>`;
@@ -244,41 +351,87 @@ function weeklyFooterStrip(){
     </div>
     <div class="weekly-strip-right">
       <span class="weekly-foot">Hôm nay <strong>${state.todayMinutes} phút</strong> · 7 ngày <strong>${weekTotal} phút</strong></span>
-      <button id="open-stats" class="link" title="Thống kê (Ctrl+Shift+T)">Chi tiết →</button>
+      <button id="open-stats" type="button" class="detail-chevron-btn" title="Thống kê (Ctrl+Shift+T)">
+        <span>Chi tiết</span>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 3.5L10.5 8L6 12.5" />
+        </svg>
+      </button>
     </div>
-  </footer>`;
+  </section>`;
 }
 
-// ── View 1: Tập trung (Single-Focus Canvas) ──────────────────────────────────
-function readyView(){
-  const sites=state.targets.filter(t=>t.domain), apps=state.targets.filter(t=>t.exe);
-  return `<div class="stage-container">
-    ${uncoveredWarn()}
-    ${state.system.extensionConnected?'':`<div class="warn"><b>Chưa chặn được website nào.</b> Tiện ích trình duyệt chưa kết nối, nên danh sách bên dưới chưa có hiệu lực.<br>Nếu bạn vừa mở lại ứng dụng thì chỉ cần đợi vài giây — tiện ích tự kết nối lại, <b>không phải ghép nối lại</b>. Mã ghép nối không đổi. <button class="link" id="warn-setup">Kiểm tra kết nối</button></div>`}
-    ${locked()?`<div class="warn locked-note"><b>Chế độ khóa · còn <span id="lock-left">${hhmm(state.lockUntil-state.now)}</span></b><br>Không đổi được credit và không bỏ chặn được website nào cho tới khi hết giờ. Tắt ứng dụng cũng không mở khóa — tiện ích tự giữ hạn khóa. Credit bạn kiếm trong lúc này vẫn được cộng.</div>`:''}
+// ── 4. Slide-over Drawer: "Kiểm soát xao nhãng" ──────────────────────────────
+function renderDistractionDrawer(){
+  if(!state||!state.paired){
+    $('#distractionDrawer').innerHTML='';
+    return;
+  }
+  const sites=state.targets.filter(t=>t.domain);
+  const apps=state.targets.filter(t=>t.exe);
 
-    ${focusHeroCard()}
-
-    <section id="distraction-section" class="section-block">
+  $('#distractionDrawer').innerHTML=`
+    <div class="drawer-header">
       <div class="sites-head">
-        <span class="section-kicker">Kiểm soát xao nhãng</span>
-        ${locked()
-          ? '<span class="section-kicker">Đang khóa</span>'
-          : `<button class="link" id="header-redeem-btn" ${state.session||!state.targets.length?'disabled':''}>Đổi credit mở tạm →</button>`}
+        <div>
+          <h2 id="drawerTitle" class="drawer-title">Kiểm soát xao nhãng</h2>
+          <div class="drawer-sub">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="var(--accent-red)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8.8 1.8L3.8 9h4.1l-.7 5.2L12.2 7H8.1l.7-5.2z" />
+            </svg>
+            <span>Còn <strong id="drawerRewardVal" style="color:var(--text-primary)">${num(state.credits)} phút</strong> thưởng</span>
+            ${locked()?`<span class="section-kicker" style="color:var(--accent-red);margin-left:6px">· ĐANG KHÓA</span>`:''}
+          </div>
+        </div>
       </div>
+      <button id="closeDrawerBtn" type="button" class="drawer-close-btn" aria-label="Đóng ngăn kéo">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 4l8 8M12 4l-8 8" />
+        </svg>
+      </button>
+    </div>
 
+    <div class="drawer-seg-wrap">
+      <div id="drawerSegment" class="segmented-control" role="tablist">
+        <div id="drawerThumb" class="segmented-thumb"></div>
+        <button type="button" data-drawer-tab="websites" role="tab" aria-selected="${drawerTab==='websites'}"
+          class="segmented-btn ${drawerTab==='websites'?'is-active on':''} tabular-nums">
+          Website (<span id="drawerWebCount">${sites.length}</span>)
+        </button>
+        <button type="button" data-drawer-tab="apps" role="tab" aria-selected="${drawerTab==='apps'}"
+          class="segmented-btn ${drawerTab==='apps'?'is-active on':''} tabular-nums">
+          Ứng dụng &amp; Game (<span id="drawerAppCount">${state.appBlocking?apps.length:0}</span>)
+        </button>
+      </div>
+    </div>
+
+    ${state.session?`<div id="drawerRunningBanner" class="drawer-running-banner">
+      <span class="status-dot-red status-dot-pulsing"></span>
+      <span>Đang trong phiên tập trung · Đã khóa tính năng gỡ chặn.</span>
+    </div>`:''}
+
+    <div class="drawer-body">
       <div class="blocker-grid">
-        <div class="surface-card group">
-          <div class="group-top">
-            <div class="group-head">
-              <h3 class="group-title">Website</h3>
-              <span class="group-count">${state.targets.length}/${state.maxTargets}</span>
-            </div>
+        <!-- TAB A: WEBSITES -->
+        <div id="drawerWebPane" class="group ${drawerTab==='websites'?'':'hidden'}">
+          <div class="group-head">
+            <h3 class="group-title">Website</h3>
+            <span class="group-count">${state.targets.length}/${state.maxTargets}</span>
+          </div>
 
+          ${state.targets.length<state.maxTargets
+            ? `<form class="add" data-form="targetAdd">
+                <input class="field" name="domain" maxlength="2048" placeholder="Nhập tên miền (vd: reddit.com)..." aria-label="Website cần chặn" autocomplete="off" spellcheck="false" required>
+                <button type="submit" class="apple-cta-primary">Thêm</button>
+              </form>`
+            : proNote(`Bạn đã dùng hết <b>${state.maxTargets} mục</b> của bản Free. Bản Pro chặn được ${proLimit()}.`)
+              || `<p class="small-note">Đã dùng hết ${state.maxTargets} mục. Bỏ chặn một mục để thêm mục mới.</p>`}
+
+          <div id="websiteListCard" class="apple-card target-list">
             ${sites.length
-              ? `<div class="target-list">${sites.map(siteRow).join('')}</div>`
+              ? sites.map(siteRow).join('')
               : `<div class="empty">
-                  <span>Chưa chặn website nào.</span>
+                  <span>Chưa có website nào trong danh sách chặn.</span>
                   <div class="quick-pills">
                     <button type="button" class="quick-pill" data-quick-site="youtube.com">+ youtube.com</button>
                     <button type="button" class="quick-pill" data-quick-site="facebook.com">+ facebook.com</button>
@@ -287,49 +440,131 @@ function readyView(){
                 </div>`}
           </div>
 
-          ${state.targets.length<state.maxTargets
-            ? `<form class="add" data-form="targetAdd">
-                <input class="field" name="domain" maxlength="2048" placeholder="Nhập tên miền (vd: reddit.com)..." aria-label="Website cần chặn" required>
-                <button class="ghost small">Thêm</button>
-              </form>`
-            : proNote(`Bạn đã dùng hết <b>${state.maxTargets} mục</b> của bản Free. Bản Pro chặn được ${proLimit()}.`)
-              || `<p class="small-note" style="padding:10px 14px">Đã dùng hết ${state.maxTargets} mục. Bỏ chặn một mục để thêm mục mới.</p>`}
+          <p class="small-note" style="padding:0 4px">
+            Mở khóa tạm yêu cầu nhấn giữ 1.5 giây hoặc xác nhận đổi phút thưởng để tạo khoảng dừng trước khi phá vỡ tập trung.
+          </p>
         </div>
 
-        <div class="surface-card group">
-          <div class="group-top">
-            <div class="group-head">
-              <h3 class="group-title">Ứng dụng và game</h3>
-              <span class="group-count">${state.appBlocking?apps.length:'—'}</span>
-            </div>
-
-            ${state.appBlocking
-              ? (apps.length
-                  ? `<div class="target-list">${apps.map(siteRow).join('')}</div>`
-                  : '<div class="empty"><span>Chưa chặn ứng dụng nào.</span><span class="sheet-sub">Chọn từ danh sách ứng dụng đang chạy bên dưới.</span></div>')
-              : proNote('Chặn ứng dụng và game Windows — Steam, Liên Minh, Discord — là tính năng của <b>bản Pro</b>. Khác với chặn website, phần này cần ứng dụng đang mở để hoạt động.')}
+        <!-- TAB B: APPS & GAMES -->
+        <div id="drawerAppsPane" class="group ${drawerTab==='apps'?'':'hidden'}">
+          <div class="group-head">
+            <h3 class="group-title">Ứng dụng và game</h3>
+            <span class="group-count">${state.appBlocking?apps.length:'—'}</span>
           </div>
 
+          ${state.appBlocking
+            ? (apps.length
+                ? `<div id="blockedAppsCard" class="apple-card target-list">${apps.map(siteRow).join('')}</div>`
+                : `<div id="appsEmptyState" class="apple-card empty">
+                    <div class="empty-icon-tile">
+                      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="6" height="6" rx="1.5" />
+                        <rect x="11" y="3" width="6" height="6" rx="1.5" />
+                        <rect x="3" y="11" width="6" height="6" rx="1.5" />
+                        <rect x="11" y="11" width="6" height="6" rx="1.5" />
+                      </svg>
+                    </div>
+                    <strong style="color:var(--text-primary);font-size:14px">Chưa có ứng dụng nào bị chặn</strong>
+                    <span class="sheet-sub" style="max-width:260px">Thêm ứng dụng hoặc trò chơi đang mở để tự động ngăn gián đoạn trong lúc tập trung.</span>
+                  </div>`)
+            : proNote('Chặn ứng dụng và game Windows — Steam, Liên Minh, Discord — là tính năng của <b>bản Pro</b>. Khác với chặn website, phần này cần ứng dụng đang mở để hoạt động.')}
+
           ${state.appBlocking&&!locked()
-            ? `<div class="group-foot">
-                <button class="ghost add-app" id="add-app" ${state.session?'disabled':''}>
-                  <span>+ Chọn từ ứng dụng đang mở</span>
-                </button>
-              </div>`
+            ? `<button type="button" class="apple-pill-btn full add-app" id="add-app" ${state.session?'disabled':''} style="height:40px">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                  <path d="M8 3.25v9.5M3.25 8h9.5" />
+                </svg>
+                <span>Chọn từ ứng dụng đang chạy</span>
+              </button>`
             : ''}
         </div>
       </div>
-    </section>
+    </div>`;
 
+  requestAnimationFrame(()=>positionSegmentedThumb($('#drawerSegment'),$('#drawerThumb')));
+}
+
+function openDrawer(tab){
+  if(tab)drawerTab=tab;
+  drawerOpen=true;
+  $('#drawerBackdrop')?.classList.add('open');
+  $('#distractionDrawer')?.classList.add('open');
+  renderDistractionDrawer();
+}
+
+function closeDrawer(){
+  drawerOpen=false;
+  expandedUnlockId=null;
+  cancelHoldUnlock();
+  $('#drawerBackdrop')?.classList.remove('open');
+  $('#distractionDrawer')?.classList.remove('open');
+}
+
+// ── Hold 1.5s to Unlock Friction Logic ──────────────────────────────────────
+function cancelHoldUnlock(){
+  if(holdFrameId){
+    cancelAnimationFrame(holdFrameId);
+    holdFrameId=null;
+  }
+  if(activeHoldItemId){
+    const drawer=$('#distractionDrawer');
+    const fillEl=drawer?.querySelector(`[data-fill-for="${CSS.escape(activeHoldItemId)}"]`);
+    const labelEl=drawer?.querySelector(`[data-hold-label="${CSS.escape(activeHoldItemId)}"]`);
+    if(fillEl)fillEl.style.width='0%';
+    if(labelEl)labelEl.textContent='Giữ 1.5 giây để mở khóa';
+  }
+  activeHoldItemId=null;
+}
+
+function beginHoldUnlock(itemId){
+  if(!state||state.credits<unlockDurationChoice||locked()||state.session)return;
+  cancelHoldUnlock();
+  activeHoldItemId=itemId;
+  holdStartTime=performance.now();
+
+  const drawer=$('#distractionDrawer');
+  const fillEl=drawer?.querySelector(`[data-fill-for="${CSS.escape(itemId)}"]`);
+  const labelEl=drawer?.querySelector(`[data-hold-label="${CSS.escape(itemId)}"]`);
+  if(labelEl)labelEl.textContent='Đang xác nhận...';
+
+  const step=now=>{
+    const elapsed=now-holdStartTime;
+    const pct=Math.min(100,(elapsed/HOLD_DURATION_MS)*100);
+    if(fillEl)fillEl.style.width=`${pct}%`;
+    if(elapsed>=HOLD_DURATION_MS){
+      holdFrameId=null;
+      const targetId=activeHoldItemId;
+      activeHoldItemId=null;
+      expandedUnlockId=null;
+      act('redeem',{id:targetId,minutes:unlockDurationChoice}).then(ok=>{
+        if(ok)toast(`Đã mở tạm ${targetId} trong ${unlockDurationChoice} phút.`);
+      });
+    } else {
+      holdFrameId=requestAnimationFrame(step);
+    }
+  };
+  holdFrameId=requestAnimationFrame(step);
+}
+
+// ── View 1: Tập trung (Calm Apple Focus Workspace) ───────────────────────────
+function readyView(){
+  return `<div id="focusView" class="stage-container">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      ${uncoveredWarn()}
+      ${state.system.extensionConnected?'':`<div class="warn"><b>Chưa chặn được website nào.</b> Tiện ích trình duyệt chưa kết nối, nên danh sách bên dưới chưa có hiệu lực.<br>Nếu bạn vừa mở lại ứng dụng thì chỉ cần đợi vài giây — tiện ích tự kết nối lại, <b>không phải ghép nối lại</b>. Mã ghép nối không đổi. <button class="link" id="warn-setup">Kiểm tra kết nối</button></div>`}
+      ${locked()?`<div class="warn locked-note"><b>Chế độ khóa · còn <span id="lock-left">${hhmm(state.lockUntil-state.now)}</span></b><br>Không đổi được credit và không bỏ chặn được website nào cho tới khi hết giờ. Tắt ứng dụng cũng không mở khóa — tiện ích tự giữ hạn khóa. Credit bạn kiếm trong lúc này vẫn được cộng.</div>`:''}
+    </div>
+
+    ${focusHeroCard()}
     ${weeklyFooterStrip()}
   </div>`;
 }
 
 // ── Gate View (Ghép nối lần đầu) ─────────────────────────────────────────────
 function gateView(){
-  return `<div class="surface-card gate-wrap gate">
+  return `<div class="apple-card surface-card gate-wrap gate">
     <div class="gate-head">
-      <div class="brand-mark">${SWISS_BRAIN_SVG}</div>
+      <div class="brand-mark">${APPLE_BRAIN_SVG}</div>
       <div>
         <h1>Còn một bước nữa: bật bộ chặn</h1>
       </div>
@@ -379,7 +614,7 @@ async function pickApp(){
     : '<span class="sheet-sub">Không thấy ứng dụng nào đang mở, hoặc mọi ứng dụng đang mở đều đã bị chặn. Mở ứng dụng bạn muốn chặn rồi thử lại.</span>';
 }
 
-// ── Hộp thoại Đổi credit mở tạm (từ Top Bar Credit Badge / Link) ─────────────
+// ── Hộp thoại Đổi phút thưởng mở tạm ─────────────────────────────────────────
 function renderRedeemDialog(){
   const eligible=state.targets.filter(t=>!grantFor(t.id));
   if(!eligible.some(t=>t.id===redeemTargetId)) redeemTargetId=eligible[0]?.id||null;
@@ -387,9 +622,9 @@ function renderRedeemDialog(){
 
   const hasTargets=eligible.length>0;
   $('#redeem-body').innerHTML=`<div class="redeem-section">
-    <div class="macos-subcard redeem-balance-box">
-      <span>Số dư hiện có</span>
-      <b>${num(state.credits)} credit</b>
+    <div class="subcard redeem-balance-box">
+      <span>Phút thưởng hiện có</span>
+      <b>${num(state.credits)} phút</b>
     </div>
     ${hasTargets?`
       <div>
@@ -402,7 +637,7 @@ function renderRedeemDialog(){
         </div>
       </div>
       <div>
-        <div class="card-kicker" style="margin-bottom:8px">Thời lượng mở tạm (1 credit = 1 phút)</div>
+        <div class="card-kicker" style="margin-bottom:8px">Thời lượng mở tạm (Quy tắc 5:1)</div>
         <div class="redeem-packs">
           ${state.packs.map(p=>`<button type="button" class="redeem-pack-btn ${p===redeemMinutes?'on':''}" data-redeem-mins="${p}" ${state.credits<p?'disabled':''}>${p}p</button>`).join('')}
         </div>
@@ -414,8 +649,8 @@ function renderRedeemDialog(){
 
 function openRedeemDialog(){
   if(locked()){toast('Đang trong chế độ khóa.');return;}
-  if(state.session){toast('Không thể đổi credit trong phiên tập trung.');return;}
-  if(state.credits<=0){toast('Bạn chưa đủ credit. Hoàn thành một phiên tập trung để tích lũy.');return;}
+  if(state.session){toast('Không thể đổi phút thưởng trong phiên tập trung.');return;}
+  if(state.credits<=0){toast('Bạn chưa đủ phút thưởng. Hoàn thành một phiên tập trung để tích lũy.');return;}
   renderRedeemDialog();
   $('#redeem-dialog').showModal();
 }
@@ -438,6 +673,9 @@ function plansView(){
 function updateView(){
   const u=state.system.update;
   const ban=v=>v?`bản ${esc(v)}`:'bản mới';
+  if(u&&u.store)
+    return `<div class="set-row"><div><b>Cập nhật</b><p>Bản cài từ Microsoft Store được Windows tự động cập nhật trong nền.</p></div>
+      <span class="chip on">Microsoft Store</span></div>`;
   if(!u||!u.supported)
     return `<div class="set-row"><div><b>Cập nhật</b><p>Bản đang chạy từ mã nguồn nên không tự cập nhật. Bản đã cài đặt sẽ tự kiểm tra bản mới.</p></div>
       <span class="chip">Không áp dụng</span></div>`;
@@ -550,7 +788,7 @@ function tabBlocker(){
 
 function tabLook(){
   const themes=[['system','Theo hệ thống'],['light','Sáng'],['dark','Tối']];
-  return `<div class="set-row col"><div><b>Giao diện</b><p>Tối giản 3 màu Đen · Trắng · Đỏ theo phong cách Swiss Minimalist.</p></div>
+  return `<div class="set-row col"><div><b>Giao diện</b><p>Tối giản 3 màu Đen · Trắng · Đỏ theo ngôn ngữ thiết kế Apple Minimalism.</p></div>
     <span class="seg" role="group" aria-label="Chủ đề giao diện">${themes.map(([id,name])=>`<button class="${state.theme===id?'on':''}" data-theme="${id}">${name}</button>`).join('')}</span></div>`;
 }
 
@@ -562,7 +800,7 @@ function tabSession(){
     </div></div>
   <div class="set-row"><div><b>Ngưỡng không hoạt động</b><p>Không chạm chuột hay bàn phím quá lâu sẽ hủy phiên. Cơ chế này chỉ giảm việc treo máy, không xác minh được bạn đang học.</p></div>
     <select id="idle" class="field mins" aria-label="Ngưỡng không hoạt động" ${state.session?'disabled':''}>${[120,300,600,900].map(n=>`<option value="${n}" ${state.idleSeconds===n?'selected':''}>${n/60} phút</option>`).join('')}</select></div>
-  <div class="set-row col"><div><b>Bảng quy đổi</b><p>Tỉ lệ cố định, không đổi được: 5 phút tập trung bằng 1 credit.</p></div>
+  <div class="set-row col"><div><b>Bảng quy đổi</b><p>Tỉ lệ cố định, không đổi được: 5 phút tập trung bằng 1 credit (1 phút thưởng).</p></div>
     <div class="ratio"><div><span>Tập trung</span><span>Nhận được</span></div>${[25,50,90].map(m=>`<div><span>${m} phút</span><span>${creditsFor(m)} credit</span></div>`).join('')}</div></div>`;
 }
 
@@ -575,7 +813,7 @@ function tabLock(){
 
 function tabLicense(){return licenseView()+plansView();}
 
-// ── View 2: Thống kê (Minimalist Swiss Analytics View) ───────────────────────
+// ── View 2: Thống kê (Apple Bento Grid) ──────────────────────────────────────
 const STATS_RANGES=[{n:7,ten:'7 ngày'},{n:30,ten:'30 ngày'},{n:90,ten:'90 ngày'},{n:0,ten:'Tất cả'}];
 
 function daysBack(n){
@@ -653,8 +891,10 @@ function analyticsView(){
   const rows=daysBack(soNgay);
   const t=congDon(rows);
   const tb=t.ngay?Math.round(t.phut/t.ngay):0;
+  const avgPerCalendarDay=rows.length?Math.round(t.phut/rows.length):0;
   const ks=chuoi(rows);
   const nhat=rows.reduce((a,d)=>d.minutes>(a?.minutes||0)?d:a,null);
+  const todayRow=rows.find(d=>d.today);
 
   let soSanh='';
   if(range.n&&state.history.length>range.n){
@@ -672,36 +912,82 @@ function analyticsView(){
   }).join('');
 
   const coDuLieu=rows.some(d=>d.minutes||d.interrupted);
-  const dinh=Math.max(50,...rows.map(d=>d.minutes));
+  const dinh=Math.max(60,...rows.map(d=>d.minutes));
+  const avgBottomPct=Math.min(92,Math.max(8,(avgPerCalendarDay/dinh)*100));
+  const avgPxFromBottom=Math.round((avgBottomPct/100)*144)+28;
 
   return `<div id="view-analytics" class="stage-container">
     <div class="stats-header-bar">
       <div>
-        <div class="stats-range-pills">${chips}</div>
+        <h1 class="stats-title">Thống kê tập trung</h1>
         <p class="stat-range">${range.n===0?`Toàn bộ lịch sử · ${rows.length} ngày`:`${soNgay} ngày gần nhất`}${soSanh?' · '+soSanh:''}</p>
+        <div class="stats-range-pills">${chips}</div>
       </div>
-      <button class="link" data-nav="focus">← Quay lại đồng hồ</button>
+      <button id="backToFocusBtn" type="button" class="apple-pill-btn" data-nav="focus">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 3.5L5.5 8L10 12.5" />
+        </svg>
+        <span>Quay lại tập trung</span>
+      </button>
     </div>
 
-    <div class="surface-card stats-top-grid">
-      <div class="metric-card">
-        <span class="card-kicker">Hôm nay</span>
+    <!-- Row 1: 3 Horizontal Bento KPI Cards -->
+    <section class="stats-top-grid" aria-label="Chỉ số tổng quan">
+      <article class="apple-card metric-card">
+        <span class="metric-label">Hôm nay</span>
         <div class="metric-val"><b>${state.todayMinutes}</b><span>phút</span></div>
-        <p class="metric-sub">${t.ngay?`Trung bình ${tb} phút/ngày`:'Bắt đầu một phiên hôm nay'}</p>
-      </div>
-      <div class="metric-card">
-        <span class="card-kicker">Tổng thời gian</span>
-        <div class="metric-val"><b>${gioPhut(t.phut)}</b></div>
-        <p class="metric-sub">${t.xong} phiên hoàn tất · ${t.do_} phiên bỏ dở</p>
-      </div>
-      <div class="metric-card">
-        <span class="card-kicker">Số dư Credit</span>
-        <div class="metric-val"><b class="accent">${num(state.credits)}</b><span>credit</span></div>
-        <p class="metric-sub">Đổi được <b>${num(state.credits)} phút</b> mở tạm</p>
-      </div>
-    </div>
+        <p class="metric-sub">${todayRow?.completed||0} phiên hoàn thành</p>
+      </article>
+      <article class="apple-card metric-card">
+        <span class="metric-label">${range.n===7?'7 ngày qua':'Tổng thời gian'}</span>
+        <div class="metric-val"><b>${range.n===7?t.phut:gioPhut(t.phut)}</b>${range.n===7?'<span>phút</span>':''}</div>
+        <p class="metric-sub">Trung bình ${tb} phút / ngày</p>
+      </article>
+      <article class="apple-card metric-card">
+        <span class="metric-label">Phút thưởng khả dụng</span>
+        <div class="metric-val"><b class="accent">${num(state.credits)}</b><span>phút</span></div>
+        <p class="metric-sub">Quy đổi 5:1 cho mở khóa tạm</p>
+      </article>
+    </section>
 
-    <div class="stat-grid">
+    <!-- Row 2: Full-Width 7-Day Capsule Bar Chart with Dashed Average Line (or Heatmap) -->
+    ${!coDuLieu?`<div class="apple-card empty">Chưa có ngày nào trong khoảng này. Hoàn tất một phiên tập trung để bắt đầu.</div>`:
+      soNgay&&soNgay<=7
+      ? `<section class="apple-card chart-card" aria-label="Biểu đồ tập trung 7 ngày">
+          <div class="chart-head">
+            <h2>Nhịp tập trung 7 ngày</h2>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-dot" style="background-color:var(--bar-today)"></span>Hôm nay</span>
+              <span class="legend-item"><span class="legend-dot" style="background-color:var(--bar-active)"></span>Ngày trước</span>
+            </div>
+          </div>
+          <div class="apple-chart-stage">
+            <div class="stats-avg-line" style="bottom:${avgPxFromBottom}px">
+              <div class="stats-avg-dash"></div>
+              <span class="stats-avg-badge">TB ${avgPerCalendarDay}p</span>
+            </div>
+            <div class="analytics-bars">
+              ${rows.map(d=>{
+                const pct=d.minutes?Math.max(10,Math.round(d.minutes/dinh*100)):0;
+                const cls=d.minutes?(d.today?'today':'active'):'empty';
+                return `<div class="analytics-bar-col mini-day-col" tabindex="0" title="${d.day}: ${d.minutes} phút">
+                  <div class="mini-day-tip tabular-nums">${d.day} · ${d.minutes} phút</div>
+                  <div class="analytics-bar-fill ${cls}" style="${d.minutes?`height:${pct}%`:''}"></div>
+                </div>`;
+              }).join('')}
+            </div>
+            <div class="analytics-labels-row">
+              ${rows.map(d=>`<div class="${d.today?'today':''}">${['CN','T2','T3','T4','T5','T6','T7'][d.dow]}</div>`).join('')}
+            </div>
+          </div>
+        </section>`
+      : `<section class="apple-card chart-card">
+          <div class="chart-head"><div><h2>Nhịp tập trung</h2><p>Mỗi ô là một ngày. Ô càng đậm càng nhiều phút.</p></div></div>
+          ${luoiNhiet(rows)}
+        </section>`}
+
+    <!-- Row 2b: 8-Cell Apple Bento Summary Grid -->
+    <section class="apple-card stat-grid" aria-label="Chi tiết chỉ số">
       <div class="stat-mini"><span class="label">Tổng thời gian</span><b>${gioPhut(t.phut)}</b></div>
       <div class="stat-mini"><span class="label">Trung bình mỗi ngày</span><b>${tb} phút</b></div>
       <div class="stat-mini"><span class="label">Chuỗi hiện tại</span><b>${ks.nay} ngày</b></div>
@@ -710,48 +996,28 @@ function analyticsView(){
       <div class="stat-mini"><span class="label">Phiên bỏ dở</span><b>${t.do_}</b></div>
       <div class="stat-mini"><span class="label">Credit đã kiếm</span><b>${num(Number(t.credit.toFixed(2)))}</b></div>
       <div class="stat-mini"><span class="label">Ngày nhiều nhất</span><b>${nhat&&nhat.minutes?`${nhat.minutes} phút`:'—'}</b>${nhat&&nhat.minutes?`<span class="sub">${ngayVn(nhat.day)}</span>`:''}</div>
-    </div>
+    </section>
 
-    ${!coDuLieu?`<div class="empty big">Chưa có ngày nào trong khoảng này. Hoàn tất một phiên tập trung để bắt đầu.</div>`:
-      soNgay&&soNgay<=7
-      ? `<div class="surface-card chart-card">
-          <div class="chart-head">
-            <div>
-              <h2>Nhịp độ 7 ngày</h2>
-              <p>Phân bổ thời gian tập trung 7 ngày gần nhất</p>
-            </div>
-            <span class="card-kicker">Tổng ${t.phut} phút</span>
-          </div>
-          <div class="analytics-bars">
-            ${rows.map(d=>{
-              const pct=d.minutes?Math.max(8,Math.round(d.minutes/dinh*100)):3;
-              const cls=d.minutes?(d.today?'today':'active'):'';
-              return `<div class="analytics-bar-col" title="${d.day}: ${d.minutes} phút">
-                <span class="analytics-bar-val">${d.minutes}p</span>
-                <div class="analytics-bar-track"><div class="analytics-bar-fill ${cls}" style="height:${pct}%"></div></div>
-                <span class="analytics-bar-lbl ${d.today?'today':''}">${['CN','T2','T3','T4','T5','T6','T7'][d.dow]}</span>
-              </div>`;
-            }).join('')}
-          </div>
-        </div>`
-      : `<div class="surface-card chart-card">
-          <div class="chart-head"><div><h2>Nhịp tập trung</h2><p>Mỗi ô là một ngày. Ô càng đậm càng nhiều phút.</p></div></div>
-          ${luoiNhiet(rows)}
-        </div>`}
-
-    <div class="surface-card chart-card">
-      <div class="chart-head"><div><h2>Theo ngày</h2><p>Chỉ đếm phiên hoàn tất trọn vẹn.</p></div></div>
+    <!-- Row 3: Inset Grouped Recent Sessions / Daily List -->
+    <section class="apple-card chart-card" aria-label="Phiên tập trung gần đây">
+      <div class="chart-head">
+        <div>
+          <h2>Phiên tập trung gần đây</h2>
+          <p>Chỉ đếm phiên hoàn tất trọn vẹn theo từng ngày.</p>
+        </div>
+        <span class="sheet-sub tabular-nums">${rows.filter(d=>d.minutes||d.interrupted).length} ngày ghi nhận</span>
+      </div>
       ${proNote(`Bản Free xem lại được <b>${toiDa} ngày</b> gần nhất. Bản Pro xem lại được toàn bộ, từ ngày cài — dữ liệu những ngày trước đó vẫn nằm trên máy bạn và không bị xóa.`)||''}
       <div class="ratio">
         <div><span>Ngày</span><span>Tập trung · nhận được</span></div>
         ${(()=>{
           const co=rows.filter(d=>d.minutes||d.interrupted).reverse();
           return co.length
-            ? co.map(d=>`<div><span>${ngayVn(d.day)}${d.today?' · hôm nay':''}</span><span>${d.minutes} phút · ${num(d.earned)} credit${d.interrupted?` · ${d.interrupted} phiên dở`:''}</span></div>`).join('')
+            ? co.map(d=>`<div><span>${ngayVn(d.day)}${d.today?' · hôm nay':''}</span><span>${d.minutes} phút · +${num(d.earned)} phút thưởng${d.interrupted?` · ${d.interrupted} phiên dở`:''}</span></div>`).join('')
             : '<div><span>Chưa có ngày nào</span><span>Hoàn tất một phiên để bắt đầu</span></div>';
         })()}
       </div>
-    </div>
+    </section>
   </div>`;
 }
 
@@ -814,58 +1080,90 @@ function setupView(){
 }
 
 // ── Render chính & Live Tick ─────────────────────────────────────────────────
-const signature=s=>JSON.stringify({...s,now:0,session:s.session?{...s.session,elapsedMs:0}:null,grants:s.grants.map(g=>({...g,until:0})),lastSession:0});
+const signature=s=>JSON.stringify({
+  ...s,
+  now:0,
+  session:s.session?{...s.session,elapsedMs:0}:null,
+  grants:s.grants.map(g=>({...g,until:0})),
+  history:[s.history.length,s.history[0]||null],
+  lastSession:0,
+});
 
-function render(){
+function render(precomputedSig){
   if(!state)return;
   if(state.theme==='system')delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme=state.theme;
 
   const isDark=effectiveTheme()==='dark';
-  $('#theme-icon-dark')?.classList.toggle('hidden',!isDark);
-  $('#theme-icon-light')?.classList.toggle('hidden',isDark);
-  if($('#theme-label'))$('#theme-label').textContent=isDark?'Tối':'Sáng';
+  document.documentElement.classList.toggle('dark',isDark);
 
   if(!custom&&!state.presets.includes(minutes))minutes=state.presets[0];
 
   const connected=state.system.extensionConnected;
   const trangThai=connected?`Đang chặn ${state.targets.length} website`:'Chưa chặn được website nào';
   const statusEl=$('#status');
-  statusEl.textContent=trangThai;
-  statusEl.title=trangThai;
-  statusEl.classList.toggle('on',connected);
-  statusEl.classList.toggle('unlocked',openGrants().length>0);
+  if(statusEl){
+    statusEl.textContent=trangThai;
+    statusEl.title=trangThai;
+    statusEl.classList.toggle('on',connected);
+    statusEl.classList.toggle('unlocked',openGrants().length>0);
+  }
 
-  const creditBtn=$('#top-credit-btn');
+  const activeBlockedCount=state.targets.filter(t=>!grantFor(t.id)).length;
+  const countEl=$('#toolbarBlockCount');
+  if(countEl)countEl.textContent=String(activeBlockedCount);
+  const dotEl=$('#toolbarBlockDot');
+  if(dotEl){
+    dotEl.style.backgroundColor=connected&&activeBlockedCount>0?'var(--accent-red)':'var(--text-tertiary)';
+    dotEl.classList.toggle('status-dot-pulsing',!!state.session);
+  }
+
   const creditCount=$('#top-credit-count');
   if(creditCount)creditCount.textContent=num(state.credits);
 
   const gate=!state.paired;
   $('#top-nav')?.classList.toggle('hidden',gate);
-  $('#bar-divider')?.classList.toggle('hidden',gate);
-  creditBtn?.classList.toggle('hidden',gate);
+  $('#reward-tooltip-wrap')?.classList.toggle('hidden',gate);
+  $('#open-drawer-btn')?.classList.toggle('hidden',gate);
 
   if(gate){
+    closeDrawer();
     $('#main').innerHTML=gateView();
   } else {
     $('#nav-focus')?.classList.toggle('on',activeView==='focus');
+    $('#nav-focus')?.classList.toggle('is-active',activeView==='focus');
     $('#nav-analytics')?.classList.toggle('on',activeView==='analytics');
+    $('#nav-analytics')?.classList.toggle('is-active',activeView==='analytics');
     if(activeView==='analytics'){
       $('#main').innerHTML=analyticsView();
     } else {
       $('#main').innerHTML=readyView();
     }
+    renderDistractionDrawer();
   }
 
   if($('#setup').open)$('#setup-body').innerHTML=setupView();
   if($('#redeem-dialog').open)renderRedeemDialog();
-  lastSignature=signature(state);
+
+  updateSliderTrackFill();
+  positionSegmentedThumb($('#top-nav'),$('#mainNavThumb'));
+  positionSegmentedThumb($('#modeSegment'),$('#modeThumb'));
+  if(drawerOpen)positionSegmentedThumb($('#drawerSegment'),$('#drawerThumb'));
+  requestAnimationFrame(()=>{
+    positionSegmentedThumb($('#top-nav'),$('#mainNavThumb'));
+    positionSegmentedThumb($('#modeSegment'),$('#modeThumb'));
+    if(drawerOpen)positionSegmentedThumb($('#drawerSegment'),$('#drawerThumb'));
+  });
+
+  lastSignature=precomputedSig||signature(state);
   live();
 }
 
 function live(){
   if(!state)return;
-  const timer=$('#timer'),ss=state.session;
+  const ss=state.session, grants=openGrants(), isLocked=locked();
+  if(!ss&&!grants.length&&!isLocked)return;
+  const timer=$('#timer');
   const arc=$('#focus-progress-arc');
   if(ss&&ss.mode==='away'&&!ss.lockedAt){
     if(timer)timer.textContent=Math.max(0,Math.ceil((ss.armedUntil-state.now)/1000));
@@ -874,7 +1172,7 @@ function live(){
     const pct=Math.min(100,ss.elapsedMs/ss.durationMs*100);
     const bar=$('#bar');if(bar)bar.style.width=pct+'%';
     if(arc){
-      const ratio=ss.durationMs>0?Math.min(1,Math.max(0,1-ss.elapsedMs/ss.durationMs)):0;
+      const ratio=ss.durationMs>0?Math.min(1,Math.max(0.015,ss.elapsedMs/ss.durationMs)):0.015;
       arc.style.strokeDashoffset=(RING_CIRCUMFERENCE*(1-ratio)).toFixed(2);
     }
     const now=earned(ss);
@@ -884,20 +1182,23 @@ function live(){
   const il=$('#idle-left');
   if(il&&ss&&ss.warnUntil)il.textContent=Math.max(0,Math.ceil((ss.warnUntil-state.now)/1000));
 
-  const grants=openGrants();
   if(grants.length&&!ss){
     const soonest=Math.min(...grants.map(g=>g.until));
     const gDisp=$('#grant-timer-display');if(gDisp)gDisp.textContent=mmss(soonest-state.now);
   }
-  for(const el of document.querySelectorAll('[data-left]')){
-    const g=grantFor(el.dataset.left);
-    if(g)el.textContent=mmss(g.until-state.now);
+  if(grants.length){
+    for(const el of document.querySelectorAll('[data-left]')){
+      const g=grantFor(el.dataset.left);
+      if(g)el.textContent=mmss(g.until-state.now);
+    }
   }
-  const left=$('#lock-left');if(left&&locked())left.textContent=hhmm(state.lockUntil-state.now);
+  if(isLocked){const left=$('#lock-left');if(left)left.textContent=hhmm(state.lockUntil-state.now);}
 }
 
 // ── Sự kiện người dùng ───────────────────────────────────────────────────────
 document.addEventListener('click',async e=>{
+  if(e.target.id==='drawerBackdrop'){closeDrawer();return;}
+
   const navEl=e.target.closest('[data-nav]');
   const b=e.target.closest('button');
   if(!b&&navEl){
@@ -908,13 +1209,27 @@ document.addEventListener('click',async e=>{
   }
   if(!b)return;
 
+  if(b.id==='open-drawer-btn'){
+    if(drawerOpen)closeDrawer();else openDrawer();
+    return;
+  }
+  if(b.id==='closeDrawerBtn'){closeDrawer();return;}
+  if(b.dataset.drawerTab){
+    drawerTab=b.dataset.drawerTab;
+    expandedUnlockId=null;
+    cancelHoldUnlock();
+    renderDistractionDrawer();
+    return;
+  }
+
   if(b.id==='open-setup'||b.id==='warn-setup'){$('#setup-body').innerHTML=setupView();$('#setup').showModal();return;}
   if(b.id==='setup-close'||b.id==='setup-done'){$('#setup').close();return;}
   if(b.id==='open-stats'){statsRange=7;activeView='analytics';render();return;}
   if(b.id==='top-credit-btn'||b.id==='open-redeem-sheet'||b.id==='header-redeem-btn'){openRedeemDialog();return;}
   if(b.id==='theme-toggle-btn'){
     const next=effectiveTheme()==='dark'?'light':'dark';
-    act('settings',{theme:next});
+    await act('settings',{theme:next});
+    toast(next==='dark'?'Chế độ Tối (Đen · Trắng · Đỏ)':'Chế độ Sáng (Trắng · Đen · Đỏ)');
     return;
   }
   if(b.id==='redeem-close'||b.id==='redeem-cancel'){$('#redeem-dialog').close();return;}
@@ -973,20 +1288,55 @@ document.addEventListener('click',async e=>{
     custom=b.dataset.preset==='custom';
     if(!custom)minutes=Number(b.dataset.preset);
     render();
-    $('#custom')?.focus();
+    if(custom)$('#custom')?.focus();
     return;
   }
   const a=b.dataset.action,id=b.dataset.id;if(!a)return;
+  if(a==='toggle-unlock'){
+    expandedUnlockId=expandedUnlockId===id?null:id;
+    cancelHoldUnlock();
+    renderDistractionDrawer();
+    return;
+  }
+  if(a==='set-unlock-dur'){
+    unlockDurationChoice=Number(b.dataset.mins);
+    renderDistractionDrawer();
+    return;
+  }
+  if(a==='hold-unlock')return;
   if(a==='start')await act('start',{minutes,mode:sessionMode});
   else if(a==='cancel')ask('Dừng phiên tập trung?',`Bạn sẽ mất ${earned(state.session)} credit đã tích lũy trong phiên này.`,()=>act('cancel'));
   else if(a==='redeem'){
-    const m=Number(document.getElementById('m-'+id).value);
+    const sel=document.getElementById('m-'+id);
+    const m=sel?Number(sel.value):unlockDurationChoice;
     ask(`Mở ${id} trong ${m} phút?`,`${m} credit bị trừ ngay khi xác nhận và thời gian bắt đầu tính từ lúc đó, kể cả khi bạn chưa mở website. Kết thúc sớm không hoàn credit.`,
       async()=>{if(await act('redeem',{id,minutes:m}))toast('Đã mở. Bạn có thể truy cập ngay.');});
   }
   else if(a==='endGrant')ask('Kết thúc sớm mục này?','Mục này bị chặn lại ngay. Credit đã đổi không được hoàn lại.',()=>act('endGrant',{id}));
   else if(a==='endAll')ask('Kết thúc tất cả?','Mọi mục đang mở sẽ bị chặn lại ngay. Credit đã đổi không được hoàn lại.',()=>act('endGrant'));
   else if(a==='targetDelete')ask(`Bỏ chặn ${id}?`,'Website này sẽ không còn bị chặn và biến mất khỏi danh sách đổi credit.',()=>act('targetDelete',{id}));
+});
+
+// Hold-to-unlock mouse/touch listeners inside Drawer
+document.addEventListener('mousedown',e=>{
+  const holdBtn=e.target.closest('[data-action="hold-unlock"]');
+  if(holdBtn&&!holdBtn.disabled)beginHoldUnlock(holdBtn.dataset.id);
+});
+document.addEventListener('touchstart',e=>{
+  const holdBtn=e.target.closest('[data-action="hold-unlock"]');
+  if(holdBtn&&!holdBtn.disabled){
+    e.preventDefault();
+    beginHoldUnlock(holdBtn.dataset.id);
+  }
+},{passive:false});
+['mouseup','mouseleave','touchend','touchcancel'].forEach(evt=>{
+  window.addEventListener(evt,()=>{if(activeHoldItemId)cancelHoldUnlock();});
+});
+
+window.addEventListener('resize',()=>{
+  positionSegmentedThumb($('#top-nav'),$('#mainNavThumb'));
+  positionSegmentedThumb($('#modeSegment'),$('#modeThumb'));
+  if(drawerOpen)positionSegmentedThumb($('#drawerSegment'),$('#drawerThumb'));
 });
 
 document.addEventListener('submit',async e=>{
@@ -1007,8 +1357,10 @@ document.addEventListener('input',e=>{
   minutes=Math.max(1,Math.min(180,Math.round(Number(e.target.value)||1)));
   if(e.target.id==='custom'&&$('#custom-slider'))$('#custom-slider').value=String(minutes);
   if(e.target.id==='custom-slider'&&$('#custom'))$('#custom').value=String(minutes);
+  updateSliderTrackFill();
   if($('#start-label'))$('#start-label').textContent=minutes+' phút';
   if($('#timer-display'))$('#timer-display').textContent=`${String(minutes).padStart(2,'0')}:00`;
+  if($('#timerRewardHint'))$('#timerRewardHint').textContent=`+${creditsFor(minutes)} phút thưởng`;
   if($('#rule-minutes'))$('#rule-minutes').textContent=minutes+' phút';
   if($('#rule-credits'))$('#rule-credits').textContent=creditsFor(minutes)+' credit';
   if($('#rule-payoff'))$('#rule-payoff').textContent=creditsFor(minutes)+' phút';
@@ -1022,15 +1374,20 @@ window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{
 
 window.brain.onState(s=>{
   const previous=state;state=s;
-  if(signature(s)!==lastSignature)render();else live();
+  const sig=signature(s);
+  if(sig!==lastSignature)render(sig);else live();
   if(previous?.session&&!s.session){
     const last=s.lastSession;
     toast(last?.status==='completed'?`Hoàn tất phiên! +${num(last.credits)} credit.`:`Phiên đã dừng: ${last?.reason||'Gián đoạn'}. Không cộng credit.`);
   }
 });
 
-// Phím tắt: Ctrl+, mở Cài đặt; Ctrl+Shift+T chuyển sang Thống kê
+// Phím tắt: Escape đóng Drawer; Ctrl+, mở Cài đặt; Ctrl+Shift+T chuyển sang Thống kê
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&drawerOpen&&!document.querySelector('dialog[open]')){
+    closeDrawer();
+    return;
+  }
   if(!e.ctrlKey||e.altKey)return;
   const dang=document.querySelector('dialog[open]');
   if(e.key===','&&!e.shiftKey){

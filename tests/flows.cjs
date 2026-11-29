@@ -41,10 +41,22 @@ async function focus(app,exe){
     global.__brainWatcher.emit('change',global.__brainWatcher.current);
   },exe);
 }
+async function ensureDrawer(page,tab){
+  const isOpen=await page.evaluate(()=>document.querySelector('#distractionDrawer')?.classList.contains('open'));
+  if(!isOpen){
+    await page.locator('#open-drawer-btn').click();
+    await page.locator('#distractionDrawer.open').waitFor();
+  }
+  if(tab){
+    await page.locator(`[data-drawer-tab="${tab}"]`).click();
+  }
+}
 async function addApp(page){
+  await ensureDrawer(page,'apps');
   await page.locator('#add-app').click();
   await page.getByRole('button',{name:'Game Kiểm Thử fakegame.exe'}).click();
   await page.locator('[data-action="redeem"][data-id="app:fakegame"]').waitFor();
+  await page.locator('#closeDrawerBtn').click();
 }
 async function showOverlay(app){
   const created=app.windows().find(w=>w.url().includes('overlay.html'));
@@ -169,6 +181,7 @@ test('mở trình duyệt rồi mở tiếp website bên trong, không bị kẹ
     await app.evaluate(()=>{global.__brainEngine.s.credits=40;global.__brainEngine.commit();});
     await addApp(page);
     // Mở "trình duyệt" trước.
+    await ensureDrawer(page,'apps');
     await page.locator('[id="m-app:fakegame"]').selectOption('5');
     await page.locator('[data-action="redeem"][data-id="app:fakegame"]').click();
     await page.locator('#confirm-yes').click();
@@ -176,9 +189,11 @@ test('mở trình duyệt rồi mở tiếp website bên trong, không bị kẹ
     assert.equal(await page.locator('.hero-card').count(),1,'vẫn giữ khung chính khi đang có mục mở');
     assert.equal(await page.getByRole('button',{name:'Kết thúc tất cả'}).isVisible(),true);
     // Mở tiếp website bên trong — đây chính là thứ trước đây không làm được.
+    await ensureDrawer(page,'websites');
     await page.locator('[id="m-youtube.com"]').selectOption('10');
     await page.locator('[data-action="redeem"][data-id="youtube.com"]').click();
     await page.locator('#confirm-yes').click();
+    await page.locator('#closeDrawerBtn').click();
     await page.waitForFunction(()=>document.querySelectorAll('.open-row').length===2);
     const s2=await page.evaluate(()=>window.brain.get());
     assert.equal(s2.credits,25,'trừ đúng 5 + 10');
@@ -210,14 +225,17 @@ test('mở trình duyệt rồi mở tiếp website bên trong, không bị kẹ
 test('hủy chọn bằng Quay lại/Escape, kết quả tải muộn không phá hộp xác nhận', {timeout:30000},async()=>{
   const {app,page,errors}=await launch();
   try{
+    await ensureDrawer(page,'apps');
     for(const cancel of ['button','escape']){
       await app.evaluate(({ipcMain})=>{
         ipcMain.removeHandler('listApps');
         ipcMain.handle('listApps',()=>new Promise(resolve=>{global.__resolveAppList=resolve;}));
       });
+      await ensureDrawer(page,'apps');
       await page.locator('#add-app').click();
       await app.evaluate(()=>{if(!global.__resolveAppList)throw Error('Chưa nhận yêu cầu đọc ứng dụng');});
       if(cancel==='button')await page.locator('#confirm-no').click();else await page.keyboard.press('Escape');
+      await ensureDrawer(page,'websites');
       await page.getByRole('button',{name:'Bỏ chặn youtube.com',exact:true}).click();
       assert.equal(await page.locator('#confirm-yes').isVisible(),true);
       await app.evaluate(()=>global.__resolveAppList([{exe:'lateapp',name:'Kết quả tới muộn'}]));
@@ -226,12 +244,15 @@ test('hủy chọn bằng Quay lại/Escape, kết quả tải muộn không ph�
       assert.equal(await page.locator('.app-option').count(),0);
       await page.locator('#confirm-no').click();
     }
+    await ensureDrawer(page,'websites');
     await page.getByRole('button',{name:'Bỏ chặn youtube.com',exact:true}).click();
     await page.locator('#confirm-yes').click();
     await page.waitForFunction(()=>window.brain.get().then(s=>!s.targets.some(t=>t.id==='youtube.com')));
     await app.evaluate(({ipcMain})=>{ipcMain.removeHandler('listApps');ipcMain.handle('listApps',()=>{throw Error('Test list unavailable');});});
+    await ensureDrawer(page,'apps');
     await page.locator('#add-app').click();await page.getByText(/Không đọc được danh sách ứng dụng/).waitFor();
     await page.locator('#confirm-no').click();
+    await page.locator('#closeDrawerBtn').click();
     await page.getByRole('button',{name:/Bắt đầu tập trung/}).click();
     await page.getByRole('button',{name:'Dừng phiên',exact:true}).click();await page.locator('#confirm-yes').click();
     await page.locator('.chips').waitFor();

@@ -1,4 +1,4 @@
-/* Trang chặn và popup của tiện ích — Swiss Minimalist 3 màu (Đen · Trắng · Đỏ).
+/* Trang chặn và popup của tiện ích — Apple Minimalist 3 màu (Đen · Trắng · Đỏ #E2231A).
    Thiết kế Trạng thái 0: Gọn, dứt khoát, không rườm rà khi người dùng lỡ mở trang xao nhãng. */
 
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;
@@ -9,42 +9,42 @@
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 
 :root{
-  --bg:#fafafa;
-  --surface:#ffffff;
-  --surface-subtle:#f4f4f5;
-  --fg:#09090b;
-  --muted:#71717a;
-  --faint:#a1a1aa;
-  --line:rgba(0,0,0,.09);
-  --line-2:rgba(0,0,0,.18);
-  --accent:#d91627;
-  --accent-soft:rgba(217,22,39,.08);
-  --on-fg:#fafafa;
+  --bg:#F5F5F7;
+  --surface:#FFFFFF;
+  --surface-subtle:#E8E8ED;
+  --fg:#1D1D1F;
+  --muted:#6E6E73;
+  --faint:#86868B;
+  --line:rgba(0,0,0,.08);
+  --line-2:rgba(0,0,0,.16);
+  --accent:#E2231A;
+  --accent-soft:rgba(226,35,26,.11);
+  --on-fg:#FFFFFF;
   --mark-filter:none;
-  --font-mono:'JetBrains Mono','Cascadia Mono','SFMono-Regular',Consolas,ui-monospace,monospace;
-  --ease:cubic-bezier(.25,1,.5,1);
+  --font-sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,sans-serif;
+  --ease:cubic-bezier(.25,.1,.25,1);
 }
 
 @media (prefers-color-scheme:dark){
   :root{
-    --bg:#09090b;
-    --surface:#111113;
-    --surface-subtle:#18181b;
-    --fg:#f4f4f5;
-    --muted:#71717a;
-    --faint:#52525b;
-    --line:rgba(255,255,255,.09);
-    --line-2:rgba(255,255,255,.18);
-    --accent:#e11d2e;
-    --accent-soft:rgba(225,29,46,.12);
-    --on-fg:#09090b;
+    --bg:#000000;
+    --surface:#141416;
+    --surface-subtle:#1C1C1E;
+    --fg:#F5F5F7;
+    --muted:#8E8E93;
+    --faint:#636366;
+    --line:rgba(255,255,255,.08);
+    --line-2:rgba(255,255,255,.16);
+    --accent:#E2231A;
+    --accent-soft:rgba(226,35,26,.14);
+    --on-fg:#000000;
     --mark-filter:invert(1);
   }
 }
 
 *{box-sizing:border-box}
 body{
-  font-family:Inter,'Segoe UI',system-ui,Arial,sans-serif;
+  font-family:var(--font-sans);
   background:var(--bg);
   color:var(--fg);
   margin:0;
@@ -64,8 +64,8 @@ body{
   padding:24px;
   background:var(--surface);
   border:1px solid var(--line);
-  border-top:2.5px solid var(--accent);
-  border-radius:12px;
+  border-radius:18px;
+  box-shadow:0 10px 30px rgba(0,0,0,.22);
   text-align:left;
 }
 
@@ -82,9 +82,8 @@ body{
   display:inline-flex;
   align-items:center;
   gap:7px;
-  font-family:var(--font-mono);
-  font-size:10.5px;
-  letter-spacing:.12em;
+  font-size:11px;
+  letter-spacing:.08em;
   text-transform:uppercase;
   color:var(--accent);
   font-weight:600;
@@ -92,23 +91,23 @@ body{
 .dot{
   width:6px;
   height:6px;
-  border-radius:50%;
+  border-radius:9999px;
   background:var(--accent);
 }
 
 .host-pill{
-  font-family:var(--font-mono);
-  font-size:11.5px;
+  font-size:12px;
   font-weight:500;
   color:var(--fg);
   background:var(--surface-subtle);
   border:1px solid var(--line);
-  border-radius:6px;
-  padding:3px 8px;
+  border-radius:9999px;
+  padding:3px 10px;
   max-width:200px;
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
+  font-variant-numeric:tabular-nums;
 }
 
 h1{
@@ -122,34 +121,34 @@ h1{
 p{font-size:13px;color:var(--muted);line-height:1.6;margin:0}
 strong{font-weight:600;color:var(--fg)}
 
-.note{font-size:12.5px;line-height:1.6;margin-bottom:14px}
+.note{font-size:13px;line-height:1.6;margin-bottom:14px}
 
 .rule{
   border:1px solid var(--line);
-  border-radius:8px;
-  padding:8px 12px;
-  font-family:var(--font-mono);
-  font-size:11.5px;
+  border-radius:9999px;
+  padding:8px 14px;
+  font-size:12px;
   background:var(--surface-subtle);
   color:var(--muted);
   text-align:center;
+  font-variant-numeric:tabular-nums;
 }
 .rule span{color:var(--faint);margin:0 6px}
 
 button{
   background:var(--fg);
   border:1px solid var(--fg);
-  border-radius:8px;
+  border-radius:9999px;
   color:var(--on-fg);
-  padding:9px 16px;
+  padding:10px 18px;
   font-family:inherit;
   cursor:pointer;
-  font-size:12.5px;
-  font-weight:500;
+  font-size:13px;
+  font-weight:600;
   transition:opacity .14s var(--ease),transform .12s var(--ease),border-color .14s var(--ease),background .14s var(--ease);
 }
 button:hover:not(:disabled){opacity:.88}
-button:active:not(:disabled){transform:scale(.985)}
+button:active:not(:disabled){transform:scale(.97)}
 button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 
 .block-foot{
@@ -172,10 +171,10 @@ button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
   gap:8px;
   margin-bottom:10px;
 }
-.redeem-label{font-size:12px;color:var(--muted);margin:0}
+.redeem-label{font-size:12.5px;color:var(--muted);margin:0}
 .redeem-label span{color:var(--fg);font-weight:500}
-.balance{font-family:var(--font-mono);font-size:12px;margin:0;font-variant-numeric:tabular-nums}
-.balance strong{color:var(--accent);font-size:13px}
+.balance{font-size:12.5px;margin:0;font-variant-numeric:tabular-nums}
+.balance strong{color:var(--accent);font-size:13.5px}
 
 .packs{
   display:grid;
@@ -188,11 +187,11 @@ button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
   color:var(--fg);
   border:1px solid var(--line);
   padding:7px 4px;
-  font-family:var(--font-mono);
-  font-size:11.5px;
+  font-size:12px;
+  font-weight:500;
   font-variant-numeric:tabular-nums;
   margin:0;
-  border-radius:6px;
+  border-radius:9999px;
 }
 .pack:hover:not(:disabled){
   border-color:var(--line-2);
@@ -212,7 +211,7 @@ button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
   color:var(--accent);
   background:var(--accent-soft);
   border:1px solid var(--line-2);
-  border-radius:6px;
+  border-radius:12px;
   padding:8px 12px;
   margin:10px 0 0;
   line-height:1.5;
@@ -227,20 +226,21 @@ button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 .popup{width:320px;padding:20px}
 .popup .logo{margin:0 0 14px;width:32px;height:32px;border-radius:8px;filter:var(--mark-filter)}
 .popup h1{font-size:18px;letter-spacing:-.02em;margin:10px 0}
-.popup label{display:block;font-size:11.5px;color:var(--muted);margin:14px 0 6px}
+.popup label{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px}
 .popup input{
   width:100%;
-  padding:9px 11px;
+  padding:9px 12px;
   border:1px solid var(--line-2);
-  border-radius:6px;
-  font-family:var(--font-mono);
-  font-size:12px;
+  border-radius:10px;
+  font-family:var(--font-sans);
+  font-size:12.5px;
   background:var(--bg);
   color:var(--fg);
+  font-variant-numeric:tabular-nums;
 }
 .popup input::placeholder{color:var(--faint)}
 .popup input:focus-visible{outline:2px solid var(--fg);outline-offset:1px;border-color:transparent}
 .popup button{width:100%;margin-top:8px}
 .popup .secondary{background:transparent;color:var(--muted);border-color:var(--line-2)}
 .popup .secondary:hover{color:var(--fg);border-color:var(--fg);opacity:1}
-.popup .note{font-size:11.5px;margin-top:14px}
+.popup .note{font-size:12px;margin-top:14px}

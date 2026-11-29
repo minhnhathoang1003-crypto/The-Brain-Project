@@ -96,25 +96,28 @@ const {WebSocket}=require('ws');
     // §7 Ba chỗ chạm trần bản Free phải nói ra tại chỗ, không im lặng và không
     // bắt người dùng bấm thử rồi mới biết.
     await page.locator('#setup-close').click();
+    await page.locator('#open-drawer-btn').click();
+    await page.locator('#distractionDrawer.open').waitFor();
 
-    // Nhóm "Ứng dụng và game" trước đây biến mất hoàn toàn với người dùng Free,
-    // nên họ không bao giờ biết tính năng đó tồn tại.
-    const nhomUngDung=page.locator('.group').filter({hasText:'Ứng dụng và game'});
+    // Danh sách website đã đầy 5/5 ở §4, nên ô "Thêm" phải nhường chỗ cho lời giải thích.
+    const nhomWeb=page.locator('#drawerWebPane');
+    assert.equal(await nhomWeb.locator('.group-count').innerText(),'5/5','phải hiện rõ đang dùng bao nhiêu trên bao nhiêu');
+    assert.equal(await nhomWeb.locator('form.add').count(),0,'đầy rồi thì không để ô Thêm dụ người dùng bấm');
+    await nhomWeb.getByText(/hết.*5 mục/).waitFor();
+
+    // Nhóm "Ứng dụng và game" trong ngăn kéo: báo rõ tính năng bản Pro.
+    await page.locator('[data-drawer-tab="apps"]').click();
+    const nhomUngDung=page.locator('#drawerAppsPane');
     await nhomUngDung.waitFor();
     await nhomUngDung.locator('.pro-note').waitFor();
     assert.match(await nhomUngDung.locator('.pro-note p').innerText(),/bản Pro/);
     assert.equal(await nhomUngDung.locator('#add-app').count(),0,'Free không được có nút thêm ứng dụng');
 
-    // Danh sách website đã đầy 5/5 ở §4, nên ô "Thêm" phải nhường chỗ cho lời giải thích.
-    const nhomWeb=page.locator('.group').filter({hasText:'Website'}).first();
-    assert.equal(await nhomWeb.locator('.group-count').innerText(),'5/5','phải hiện rõ đang dùng bao nhiêu trên bao nhiêu');
-    assert.equal(await nhomWeb.locator('form.add').count(),0,'đầy rồi thì không để ô Thêm dụ người dùng bấm');
-    await nhomWeb.getByText(/hết.*5 mục/).waitFor();
-
     // Mỗi lời mời chào đều phải có đúng một lối đi tiếp, không phải ngõ cụt.
     const soNut=await page.locator('.pro-note [data-system="openBuy"]').count();
     assert.equal(soNut,2,`mỗi khối chạm trần phải có nút xem bản Pro, đếm được ${soNut}`);
     await page.screenshot({path:path.resolve(root,'test-results/free-limits.png'),fullPage:true});
+    await page.locator('#closeDrawerBtn').click();
     console.log('§7 chạm trần     ','nhóm ứng dụng và danh sách đầy đều nói rõ, có lối đi tiếp');
 
     // §8 Lịch sử: nói rõ Free xem được bao nhiêu ngày và Pro xem được bao lâu.

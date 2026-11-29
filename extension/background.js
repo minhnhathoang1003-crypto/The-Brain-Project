@@ -1,4 +1,4 @@
-let socket=null, ping=null, expiry=null, snapshot={targets:[],grants:[],lockUntil:null,credits:0,packs:[],session:false}, applyQueue=Promise.resolve(), lastKey='', connecting=false;
+let socket=null, ping=null, expiry=null, snapshot={targets:[],grants:[],lockUntil:null,credits:0,packs:[],session:false}, applyQueue=Promise.resolve(), lastKey='', lastIncomingKey='', connecting=false;
 // Màn hình chặn đổi credit ngay tại chỗ. Nó hỏi service worker, service worker hỏi
 // ứng dụng qua cầu nối, rồi trả lời ngược lại. reqId ghép câu hỏi với câu trả lời vì
 // một socket dùng chung cho mọi tab.
@@ -25,8 +25,10 @@ function apply(){
   applyQueue=applyQueue.catch(()=>{}).then(async()=>{
     const rules=rulesFor(current),key=JSON.stringify(rules);
     if(key!==lastKey){const old=await chrome.declarativeNetRequest.getDynamicRules();await chrome.declarativeNetRequest.updateDynamicRules({removeRuleIds:old.map(r=>r.id),addRules:rules});lastKey=key;}
-    const tabs=await chrome.tabs.query({});
-    for(const tab of tabs){const t=isBlocked(tab.url,current.targets,usableGrants(current));if(t)await chrome.tabs.update(tab.id,{url:chrome.runtime.getURL('blocked.html')+'?host='+encodeURIComponent(t.domain)}).catch(()=>{});}
+    if(current.targets.length){
+      const tabs=await chrome.tabs.query({});
+      for(const tab of tabs){const t=isBlocked(tab.url,current.targets,usableGrants(current));if(t)await chrome.tabs.update(tab.id,{url:chrome.runtime.getURL('blocked.html')+'?host='+encodeURIComponent(t.domain)}).catch(()=>{});}
+    }
     await chrome.storage.local.set({connected:!!socket&&socket.readyState===WebSocket.OPEN,updatedAt:Date.now(),lockUntil:current.lockUntil||null,error:null});
     return true;
   }).catch(async e=>{await chrome.storage.local.set({error:'Không áp dụng được bộ chặn: '+e.message,connected:false});return false;});
@@ -52,7 +54,7 @@ async function choMoKhoa(targetId,han=6000){
   }
   return false;
 }
-async function offline(){huyCho('Mất kết nối với ứng dụng The Brain Project. Hãy mở ứng dụng rồi thử lại.');snapshot.grants=[];snapshot.credits=0;clearInterval(ping);clearTimeout(expiry);await apply();armExpiry();await chrome.storage.local.set({connected:false});}
+async function offline(){lastIncomingKey='';huyCho('Mất kết nối với ứng dụng The Brain Project. Hãy mở ứng dụng rồi thử lại.');snapshot.grants=[];snapshot.credits=0;clearInterval(ping);clearTimeout(expiry);await apply();armExpiry();await chrome.storage.local.set({connected:false});}
 async function connect(){
   if(connecting||socket?.readyState===WebSocket.OPEN||socket?.readyState===WebSocket.CONNECTING)return;
   connecting=true;const {token}=await chrome.storage.local.get('token');
@@ -75,7 +77,21 @@ async function connect(){
         }
         return;
       }
-      if(data.reset){if(locked(snapshot))return;snapshot={targets:[],grants:[],lockUntil:null};await chrome.storage.local.remove('token');await chrome.storage.local.set({targets:[],connected:false});await apply();ws.close();return;}if(!Array.isArray(data.targets)||!Array.isArray(data.grants))return;retryDelay=2000;snapshot={targets:data.targets,grants:data.grants,lockUntil:data.lockUntil??null,credits:Number(data.credits)||0,packs:Array.isArray(data.packs)?data.packs:[],session:!!data.session};await chrome.storage.local.set({targets:data.targets,lockUntil:snapshot.lockUntil,credits:snapshot.credits,packs:snapshot.packs,session:snapshot.session});const applied=await apply();if(ws===socket&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({applied}));armExpiry();}catch{ws.close();}};
+      if(data.reset){if(locked(snapshot))return;lastIncomingKey='';snapshot={targets:[],grants:[],lockUntil:null};await chrome.storage.local.remove('token');await chrome.storage.local.set({targets:[],connected:false});await apply();ws.close();return;}
+      if(!Array.isArray(data.targets)||!Array.isArray(data.grants))return;
+      retryDelay=2000;
+      const nextSnap={targets:data.targets,grants:data.grants,lockUntil:data.lockUntil??null,credits:Number(data.credits)||0,packs:Array.isArray(data.packs)?data.packs:[],session:!!data.session};
+      const incomingKey=JSON.stringify(nextSnap);
+      if(incomingKey===lastIncomingKey&&lastKey!==''){
+        if(ws===socket&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({applied:true}));
+        return;
+      }
+      lastIncomingKey=incomingKey;
+      snapshot=nextSnap;
+      await chrome.storage.local.set({targets:data.targets,lockUntil:snapshot.lockUntil,credits:snapshot.credits,packs:snapshot.packs,session:snapshot.session});
+      const applied=await apply();
+      if(ws===socket&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({applied}));
+      armExpiry();}catch{ws.close();}};
   ws.onclose=()=>{if(socket===ws){socket=null;offline();scheduleRetry();}};ws.onerror=()=>ws.close();
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{

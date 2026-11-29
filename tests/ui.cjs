@@ -41,7 +41,7 @@ const { _electron:electron }=require('playwright');const fs=require('node:fs');c
     await page.locator('.setup-panel').getByRole('button',{name:'Tối',exact:true}).click();
     await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
     assert.equal((await page.evaluate(()=>window.brain.get())).theme,'dark');
-    await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(9, 9, 11)');
+    await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(0, 0, 0)');
     // Chụp ở tab có nội dung: tab Giao diện gần như trống nên làm ảnh minh hoạ thì yếu.
     await page.locator('[data-setup-tab="blocker"]').click();
     await page.screenshot({path:path.join(root,'test-results/dark.png'),fullPage:true});
@@ -50,7 +50,7 @@ const { _electron:electron }=require('playwright');const fs=require('node:fs');c
     await page.waitForFunction(()=>!document.documentElement.dataset.theme);
     await page.locator('.setup-panel').getByRole('button',{name:'Sáng',exact:true}).click();
     await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
-    await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(250, 250, 250)');
+    await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(245, 245, 247)');
 
     // Khung thời gian tùy chỉnh: bỏ một mốc, thêm một mốc, và màn hình chính đi theo.
     await page.locator('[data-setup-tab="session"]').click();
@@ -79,12 +79,15 @@ const { _electron:electron }=require('playwright');const fs=require('node:fs');c
     await page.screenshot({path:path.join(root,'test-results/settings.png'),fullPage:true});
     await page.locator('#setup-close').click();
 
-    // Thêm rồi xóa một tên miền.
+    // Thêm rồi xóa một tên miền trong ngăn kéo Kiểm soát xao nhãng.
+    await page.locator('#open-drawer-btn').click();
+    await page.locator('#distractionDrawer.open').waitFor();
     await page.getByRole('textbox',{name:'Website cần chặn'}).fill('https://WWW.Reddit.com/');
     await page.getByRole('button',{name:'Thêm',exact:true}).click();
     await page.locator('.domain',{hasText:'reddit.com'}).waitFor();
     await page.getByRole('button',{name:'Bỏ chặn reddit.com'}).click();await page.locator('#confirm-yes').click();
     await page.waitForFunction(()=>document.querySelectorAll('.row').length===4);
+    await page.locator('#closeDrawerBtn').click();
 
     // Phiên tập trung: credit tăng dần theo thời gian thực, hủy thì mất sạch.
     await desktop.evaluate(({powerMonitor})=>{powerMonitor.getSystemIdleTime=()=>0;});
