@@ -1,5 +1,11 @@
 # Có gì mới
 
+## 0.8.3
+
+- **Giao diện Swiss Minimalist 3 màu (Đen · Trắng · Đỏ) & khung dọc gọn 440×680px.** Toàn bộ ứng dụng dùng bảng màu tối giản tuyệt đối cùng đường kẻ hairline 1px và mặt chữ số monospace. Cửa sổ mặc định thu về dáng dọc gọn như một tiện ích hệ thống để đặt ở góc màn hình mà không che việc đang làm; kéo rộng trên 850px thì tự bung ra hai cột.
+- **Trạng thái 0 — bật nhanh từ khay hệ thống và thanh đồng hồ nổi (Mini Bar).** Bấm chuột phải vào biểu tượng ở khay hệ thống để bắt đầu ngay phiên 25 phút, 50 phút hoặc phiên ngoài máy mà không cần mở cửa sổ chính. Khi đang tập trung hoặc bấm nút thu gọn trên thanh tiêu đề, một thanh nổi siêu mảnh `220×42px` luôn-trên-cùng chỉ hiện đúng đồng hồ đếm ngược và số credit đang tích lũy.
+- **Màn hình chặn gọn, dứt khoát.** Cả lớp phủ chặn ứng dụng Windows lẫn trang chặn website trên trình duyệt được thu gọn về một thẻ quyết định duy nhất, đặt nút *Đóng ứng dụng, quay lại làm việc* lên vị trí ưu tiên đầu tiên.
+
 ## 0.8.2
 
 - **Giao diện mới theo phong cách macOS Sequoia.** Toàn bộ màn hình được thiết kế lại với thanh toolbar frosted glass phía trên, sidebar điều hướng bên trái, và vòng tròn tiến trình SVG ở trung tâm. Chuyển giữa *Tập trung*, *Thống kê* và *Cài đặt* bằng sidebar thay vì các hộp thoại chồng lên nhau.

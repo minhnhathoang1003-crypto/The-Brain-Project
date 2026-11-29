@@ -29,10 +29,10 @@ const { _electron:electron }=require('playwright');const fs=require('node:fs');c
     await page.waitForFunction(()=>document.querySelector('#status').textContent==='Đang chặn 4 website');
     await page.locator('.hero-card').waitFor();
     assert.equal(await page.locator('.row').count(),4);
-    const cols=await page.evaluate(()=>{const l=document.querySelector('#app-sidebar').getBoundingClientRect(),r=document.querySelector('#main').getBoundingClientRect();return {sideBySide:r.left>=l.right-1,scrollWidth:document.documentElement.scrollWidth,width:innerWidth};});
-    assert(cols.sideBySide,'sidebar và khung chính nằm cạnh nhau ở cửa sổ mặc định');
+    const cols=await page.evaluate(()=>{const nav=document.querySelector('#top-nav').getBoundingClientRect(),r=document.querySelector('#main').getBoundingClientRect();return {topNavVisible:nav.width>0&&r.top>=nav.bottom-1,scrollWidth:document.documentElement.scrollWidth,width:innerWidth};});
+    assert(cols.topNavVisible,'thanh điều hướng trên và khung chính hiển thị chuẩn ở cửa sổ mặc định');
     assert(cols.scrollWidth<=cols.width+1,'không tràn ngang');
-    assert.equal(await page.locator('.rule').innerText(),'Tập trung\n25 phút\n→\nNhận\n5 credit\n→\nĐổi ra\n5 phút');
+    assert.match(await page.locator('.rule').innerText(),/Tập trung[\s\S]*25 phút[\s\S]*→[\s\S]*Nhận[\s\S]*5 credit[\s\S]*→[\s\S]*Đổi ra[\s\S]*5 phút/);
     await page.screenshot({path:path.join(root,'test-results/main.png'),fullPage:true});
 
     // Chủ đề: ba lựa chọn, lưu lại được.
@@ -41,7 +41,7 @@ const { _electron:electron }=require('playwright');const fs=require('node:fs');c
     await page.locator('.setup-panel').getByRole('button',{name:'Tối',exact:true}).click();
     await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
     assert.equal((await page.evaluate(()=>window.brain.get())).theme,'dark');
-    await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(28, 28, 30)');
+    await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(9, 9, 11)');
     // Chụp ở tab có nội dung: tab Giao diện gần như trống nên làm ảnh minh hoạ thì yếu.
     await page.locator('[data-setup-tab="blocker"]').click();
     await page.screenshot({path:path.join(root,'test-results/dark.png'),fullPage:true});
@@ -50,7 +50,7 @@ const { _electron:electron }=require('playwright');const fs=require('node:fs');c
     await page.waitForFunction(()=>!document.documentElement.dataset.theme);
     await page.locator('.setup-panel').getByRole('button',{name:'Sáng',exact:true}).click();
     await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
-    await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(245, 245, 247)');
+    await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(250, 250, 250)');
 
     // Khung thời gian tùy chỉnh: bỏ một mốc, thêm một mốc, và màn hình chính đi theo.
     await page.locator('[data-setup-tab="session"]').click();

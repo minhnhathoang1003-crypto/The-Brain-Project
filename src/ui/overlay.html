@@ -7,21 +7,19 @@
 </head>
 <body class="overlay-body">
   <main class="overlay">
-    <div class="overlay-squircle" aria-hidden="true">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54" />
-        <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54" />
-      </svg>
+    <div class="overlay-top">
+      <p class="label"><span class="overlay-dot"></span>Đang bị chặn</p>
+      <p class="note overlay-balance" id="balance"></p>
     </div>
-    <p class="label">Đang bị chặn</p>
     <h1 id="app-name">Ứng dụng này</h1>
     <p class="note" id="explain">Bạn đã tự đặt ứng dụng này vào danh sách chặn.</p>
     <div class="overlay-actions">
-      <select class="field mins" id="minutes" aria-label="Số phút muốn mở"></select>
-      <button class="primary" id="redeem">Đổi credit để mở</button>
-      <button class="ghost" id="back">Đóng ứng dụng, quay lại làm việc</button>
+      <button class="primary" id="back">Đóng ứng dụng, quay lại làm việc</button>
+      <div class="overlay-redeem-row">
+        <select class="field mins" id="minutes" aria-label="Số phút muốn mở"></select>
+        <button class="ghost" id="redeem">Đổi credit để mở</button>
+      </div>
     </div>
-    <p class="note" id="balance"></p>
   </main>
   <script src="overlay.js"></script>
 </body></html>

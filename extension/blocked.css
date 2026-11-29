@@ -1,13 +1,6 @@
-/* Trang chặn và popup của tiện ích.
-   Cùng một ngôn ngữ với website và ứng dụng: đơn sắc, Inter, nút bo tròn hết cỡ.
-   Bản trước dùng bảng màu xanh xám (#f8f9fb, #303a47, #303c4c) — đó là bề mặt
-   người dùng gặp nhiều nhất mà lại lệch hẳn khỏi hai bề mặt kia. */
+/* Trang chặn và popup của tiện ích — Swiss Minimalist 3 màu (Đen · Trắng · Đỏ).
+   Thiết kế Trạng thái 0: Gọn, dứt khoát, không rườm rà khi người dùng lỡ mở trang xao nhãng. */
 
-/* Không có latin-ext ở đây. Trang chặn và popup không dùng một ký tự nào thuộc riêng
-   dải đó — mọi chữ Việt (ă đ ĩ ũ ơ ư, cả dấu ₫ và ỳ ỷ ỹ ỵ) đều nằm trong subset
-   vietnamese. Trước đây file latin-ext 85KB vẫn được đóng gói và vẫn thắng quyền vẽ
-   chữ Việt, chỉ vì nó được khai SAU — khối khai sau thắng khi hai dải cùng phủ một
-   ký tự. Bỏ nó đi: gói tiện ích từ 114KB còn 30KB, chữ không đổi một nét. */
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;
   src:url(fonts/inter-vietnamese.woff2) format('woff2');
   unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
@@ -15,23 +8,36 @@
   src:url(fonts/inter-latin.woff2) format('woff2');
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 
-/* Đúng hex của website và ứng dụng, không xấp xỉ. */
 :root{
-  --bg:#ffffff; --surface:#fafafa;
-  --fg:#0b0b0b; --muted:#6f6f6f; --faint:#9a9a9a;
-  --line:#e6e6e6; --line-2:#d8d8d8;
-  --on-fg:#ffffff;
+  --bg:#fafafa;
+  --surface:#ffffff;
+  --surface-subtle:#f4f4f5;
+  --fg:#09090b;
+  --muted:#71717a;
+  --faint:#a1a1aa;
+  --line:rgba(0,0,0,.09);
+  --line-2:rgba(0,0,0,.18);
+  --accent:#d91627;
+  --accent-soft:rgba(217,22,39,.08);
+  --on-fg:#fafafa;
   --mark-filter:none;
-  --ease:cubic-bezier(.2,.7,.3,1);
+  --font-mono:'JetBrains Mono','Cascadia Mono','SFMono-Regular',Consolas,ui-monospace,monospace;
+  --ease:cubic-bezier(.25,1,.5,1);
 }
-/* Trang chặn nằm trong trình duyệt nên đi theo cài đặt sáng/tối của trình duyệt.
-   Bản trước chỉ có một chế độ sáng, lệch với cả web lẫn app. */
+
 @media (prefers-color-scheme:dark){
   :root{
-    --bg:#0b0b0b; --surface:#131313;
-    --fg:#f2f2f2; --muted:#9a9a9a; --faint:#6f6f6f;
-    --line:#242424; --line-2:#343434;
-    --on-fg:#0b0b0b;
+    --bg:#09090b;
+    --surface:#111113;
+    --surface-subtle:#18181b;
+    --fg:#f4f4f5;
+    --muted:#71717a;
+    --faint:#52525b;
+    --line:rgba(255,255,255,.09);
+    --line-2:rgba(255,255,255,.18);
+    --accent:#e11d2e;
+    --accent-soft:rgba(225,29,46,.12);
+    --on-fg:#09090b;
     --mark-filter:invert(1);
   }
 }
@@ -39,96 +45,202 @@
 *{box-sizing:border-box}
 body{
   font-family:Inter,'Segoe UI',system-ui,Arial,sans-serif;
-  background:var(--bg); color:var(--fg); margin:0;
+  background:var(--bg);
+  color:var(--fg);
+  margin:0;
   -webkit-font-smoothing:antialiased;
-  font-feature-settings:"cv05" 1,"ss01" 1;
 }
 
-.blocked{display:grid;place-items:center;min-height:100vh;text-align:center}
-.blocked main{padding:45px;max-width:640px}
+.blocked{
+  display:grid;
+  place-items:center;
+  min-height:100vh;
+  padding:20px;
+}
 
-.logo{display:block;width:52px;height:52px;border-radius:12px;margin:0 auto 26px;filter:var(--mark-filter)}
+.block-card{
+  width:100%;
+  max-width:400px;
+  padding:24px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-top:2.5px solid var(--accent);
+  border-radius:12px;
+  text-align:left;
+}
 
-/* Nhãn nhỏ: cùng thông số với .kicker của web và .label của app. */
-.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.block-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:14px;
+}
 
-/* Tiêu đề nặng và siết chặt như web, nhưng line-height rộng hơn vì tiếng Việt
-   có dấu chồng hai tầng. */
-h1{font-weight:800;font-size:clamp(28px,4vw,42px);letter-spacing:-.035em;line-height:1.18;margin:18px 0;text-wrap:balance}
+.eyebrow{
+  margin:0;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--accent);
+  font-weight:600;
+}
+.dot{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:var(--accent);
+}
 
-p{font-size:14px;color:var(--muted);line-height:1.8}
+.host-pill{
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  font-weight:500;
+  color:var(--fg);
+  background:var(--surface-subtle);
+  border:1px solid var(--line);
+  border-radius:6px;
+  padding:3px 8px;
+  max-width:200px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+h1{
+  font-weight:600;
+  font-size:22px;
+  letter-spacing:-.025em;
+  line-height:1.25;
+  margin:0 0 8px;
+}
+
+p{font-size:13px;color:var(--muted);line-height:1.6;margin:0}
 strong{font-weight:600;color:var(--fg)}
 
-.rule{
-  border:1px solid var(--line); border-radius:10px;
-  padding:18px; margin:28px 0; font-size:14px;
-  background:var(--surface); color:var(--muted);
-}
-.rule span{color:var(--faint);margin:0 12px}
+.note{font-size:12.5px;line-height:1.6;margin-bottom:14px}
 
-.note{font-size:13px;line-height:1.8}
-.fine{font-size:12px;margin-top:26px;color:var(--faint)}
+.rule{
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:8px 12px;
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  background:var(--surface-subtle);
+  color:var(--muted);
+  text-align:center;
+}
+.rule span{color:var(--faint);margin:0 6px}
 
 button{
-  background:var(--fg); border:1px solid transparent; border-radius:999px;
-  color:var(--on-fg); padding:13px 26px; font-family:inherit; cursor:pointer;
-  margin-top:16px; font-size:14px; font-weight:600;
-  transition:opacity .16s var(--ease),transform .16s var(--ease),border-color .16s var(--ease),background .16s var(--ease);
+  background:var(--fg);
+  border:1px solid var(--fg);
+  border-radius:8px;
+  color:var(--on-fg);
+  padding:9px 16px;
+  font-family:inherit;
+  cursor:pointer;
+  font-size:12.5px;
+  font-weight:500;
+  transition:opacity .14s var(--ease),transform .12s var(--ease),border-color .14s var(--ease),background .14s var(--ease);
 }
-button:hover{opacity:.84;transform:translateY(-1px)}
-button:active{transform:translateY(1px)}
+button:hover:not(:disabled){opacity:.88}
+button:active:not(:disabled){transform:scale(.985)}
 button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 
+.block-foot{
+  margin-top:16px;
+  padding-top:14px;
+  border-top:1px solid var(--line);
+}
+#retry{width:100%}
+
 /* ── Đổi credit ngay trên màn hình chặn ─────────────────── */
-/* Khu này cố ý KHÔNG nổi bật bằng nút chính. Đây là màn hình dừng lại, không phải
-   màn hình mua hàng — giá phải nhìn thấy rõ hơn là cái nút. */
-
 .redeem{
-  border-top:1px solid var(--line); margin-top:30px; padding-top:26px;
+  border-top:1px solid var(--line);
+  margin-top:16px;
+  padding-top:14px;
 }
-.balance{font-size:14px;margin:0 0 4px}
-.balance strong{font-size:17px}
-.redeem-label{font-size:13px;color:var(--faint);margin:0 0 14px}
+.redeem-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:10px;
+}
+.redeem-label{font-size:12px;color:var(--muted);margin:0}
+.redeem-label span{color:var(--fg);font-weight:500}
+.balance{font-family:var(--font-mono);font-size:12px;margin:0;font-variant-numeric:tabular-nums}
+.balance strong{color:var(--accent);font-size:13px}
 
-.packs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.packs{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:6px;
+}
 
-/* Nút gói phút: viền mảnh, nền trong — khác hẳn nút đen "Thử mở lại website",
-   để mắt không tự động rơi vào đây trước. */
 .pack{
-  background:transparent; color:var(--fg); border:1px solid var(--line-2);
-  padding:10px 18px; font-size:13.5px; margin-top:0; border-radius:999px;
+  background:var(--surface-subtle);
+  color:var(--fg);
+  border:1px solid var(--line);
+  padding:7px 4px;
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  font-variant-numeric:tabular-nums;
+  margin:0;
+  border-radius:6px;
 }
-.pack:hover:not(:disabled){border-color:var(--fg);opacity:1}
+.pack:hover:not(:disabled){
+  border-color:var(--line-2);
+  background:var(--surface);
+  opacity:1;
+}
 .pack:disabled{
-  color:var(--faint); border-color:var(--line); cursor:not-allowed;
-  opacity:1; transform:none;
+  color:var(--faint);
+  border-color:var(--line);
+  cursor:not-allowed;
+  opacity:.55;
+  transform:none;
 }
-.pack:disabled:hover{transform:none}
 
 .redeem-error{
-  font-size:13px; color:var(--fg); background:var(--surface);
-  border:1px solid var(--line-2); border-radius:10px;
-  padding:12px 16px; margin:16px 0 0; line-height:1.7;
+  font-size:12px;
+  color:var(--accent);
+  background:var(--accent-soft);
+  border:1px solid var(--line-2);
+  border-radius:6px;
+  padding:8px 12px;
+  margin:10px 0 0;
+  line-height:1.5;
 }
 
 @media (prefers-reduced-motion:reduce){
-  .pack,button{transition:opacity .16s var(--ease)}
+  .pack,button{transition:opacity .14s var(--ease)}
   .pack:hover,button:hover,button:active{transform:none}
 }
 
 /* ── Popup ──────────────────────────────────────────────── */
-
-.popup{width:350px;padding:26px}
-.popup .logo{margin:0 0 20px;width:40px;height:40px;border-radius:10px}
-.popup h1{font-size:22px;letter-spacing:-.03em;margin:14px 0}
-.popup label{display:block;font-size:12px;color:var(--muted);margin:20px 0 8px}
+.popup{width:320px;padding:20px}
+.popup .logo{margin:0 0 14px;width:32px;height:32px;border-radius:8px;filter:var(--mark-filter)}
+.popup h1{font-size:18px;letter-spacing:-.02em;margin:10px 0}
+.popup label{display:block;font-size:11.5px;color:var(--muted);margin:14px 0 6px}
 .popup input{
-  width:100%; padding:12px 14px; border:1px solid var(--line-2); border-radius:10px;
-  font-family:inherit; font-size:13px; background:var(--bg); color:var(--fg);
+  width:100%;
+  padding:9px 11px;
+  border:1px solid var(--line-2);
+  border-radius:6px;
+  font-family:var(--font-mono);
+  font-size:12px;
+  background:var(--bg);
+  color:var(--fg);
 }
 .popup input::placeholder{color:var(--faint)}
 .popup input:focus-visible{outline:2px solid var(--fg);outline-offset:1px;border-color:transparent}
-.popup button{width:100%;margin-top:10px}
+.popup button{width:100%;margin-top:8px}
 .popup .secondary{background:transparent;color:var(--muted);border-color:var(--line-2)}
 .popup .secondary:hover{color:var(--fg);border-color:var(--fg);opacity:1}
-.popup .note{font-size:12px;margin-top:20px}
+.popup .note{font-size:11.5px;margin-top:14px}

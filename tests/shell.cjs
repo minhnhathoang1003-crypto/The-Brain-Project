@@ -121,16 +121,16 @@ const coCua=(app,w,h)=>app.evaluate(({BrowserWindow},b)=>{
     }
     console.log('§8b vùng cuộn        một vùng duy nhất ở 560/669/860px');
 
-    // Rộng trở lại: sidebar và sân khấu chính nằm cạnh nhau, danh sách chặn hai cột.
+    // Rộng trở lại: thanh điều hướng và hai nhóm chặn nằm cạnh nhau.
     await coCua(app,1280,760);
     await page.waitForTimeout(350);
     const rong2=await page.evaluate(()=>({
       cols:getComputedStyle(document.querySelector('.blocker-grid')).gridTemplateColumns.split(' ').length,
-      sbX:document.querySelector('#app-sidebar').getBoundingClientRect().left,
+      navW:document.querySelector('#top-nav').getBoundingClientRect().width,
     }));
     assert.equal(rong2.cols,2,'cửa sổ rộng thì hai nhóm chặn nằm cạnh nhau');
-    assert.equal(rong2.sbX,0,'cửa sổ rộng thì thanh bên hiện sẵn');
-    console.log('§8c cửa sổ rộng      thanh bên + hai nhóm chặn cạnh nhau');
+    assert.ok(rong2.navW>0,'cửa sổ rộng thì thanh điều hướng hiện sẵn');
+    console.log('§8c cửa sổ rộng      thanh điều hướng + hai nhóm chặn cạnh nhau');
 
     // §9 Bán kính bo góc đã gom về một thang, không còn mười hai giá trị rời rạc.
     const css=fs.readFileSync(path.join(root,'src/ui/style.css'),'utf8');

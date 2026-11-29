@@ -1,5 +1,5 @@
 let state=null,minutes=25,custom=false,lastSignature='',toastTimer,dialogRevision=0;
-let activeView='focus',sessionMode='onscreen',statsRange=7,setupTab='blocker',sidebarOpen=false;
+let activeView='focus',sessionMode='onscreen',statsRange=7,setupTab='blocker';
 let redeemTargetId=null,redeemMinutes=5;
 
 const $=s=>document.querySelector(s);
@@ -11,26 +11,12 @@ const earned=s=>num(Number((Math.min(s.elapsedMs,s.durationMs)/60000/state.ratio
 const openGrants=()=>state.grants.filter(g=>g.until>state.now);
 const grantFor=id=>openGrants().find(g=>g.targetId===id);
 const locked=()=>!!state.lockUntil&&state.lockUntil>state.now;
-const RING_CIRCUMFERENCE=2*Math.PI*88;
+const RING_CIRCUMFERENCE=2*Math.PI*112;
 
 function effectiveTheme(){
   if(!state||state.theme==='system')
     return window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
   return state.theme;
-}
-
-function positionThumb(containerId,thumbId,activeSelector){
-  const c=document.getElementById(containerId),t=document.getElementById(thumbId);
-  if(!c||!t)return;
-  const btn=c.querySelector(activeSelector);
-  if(!btn||!btn.offsetWidth)return;
-  t.style.width=`${btn.offsetWidth}px`;
-  t.style.transform=`translateX(${btn.offsetLeft-3}px)`;
-}
-
-function positionAllThumbs(){
-  positionThumb('theme-segmented','theme-thumb',`[data-theme="${effectiveTheme()}"]`);
-  positionThumb('mode-segmented','mode-thumb',`[data-mode="${sessionMode}"]`);
 }
 
 function lastDays(n){
@@ -74,115 +60,22 @@ function ask(title,text,callback){
   $('#confirm-yes').onclick=()=>{$('#confirm').close();callback();};
 }
 
-function setSidebarOpen(open){
-  sidebarOpen=open;
-  const sb=$('#app-sidebar'),ov=$('#drawer-overlay');
-  if(!sb||!ov)return;
-  sb.classList.toggle('open',open);
-  ov.classList.toggle('hidden',!open);
-}
-
-// ── Dải quy đổi credit ───────────────────────────────────────────────────────
+// ── Dải quy đổi credit (Minimalist Swiss Caption) ────────────────────────────
 function ruleStrip(m){
   return `<dl class="rule">
-    <div class="rule-item"><dt>Tập trung</dt><dd id="rule-minutes" class="blue">${m} phút</dd></div>
+    <div class="rule-item"><dt>Tập trung</dt><dd id="rule-minutes">${m} phút</dd></div>
     <div class="arrow" aria-hidden="true">→</div>
-    <div class="rule-item"><dt>Nhận</dt><dd id="rule-credits" class="green">${creditsFor(m)} credit</dd></div>
+    <div class="rule-item"><dt>Nhận</dt><dd id="rule-credits" class="accent">${creditsFor(m)} credit</dd></div>
     <div class="arrow" aria-hidden="true">→</div>
     <div class="rule-item"><dt>Đổi ra</dt><dd id="rule-payoff">${creditsFor(m)} phút</dd></div>
   </dl>`;
 }
 
-const BRAIN_SVG=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54" />
-  <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54" />
+const SWISS_BRAIN_SVG=`<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M8 2.5v11" />
+  <path d="M8 4.5C6.2 4.5 5 5.4 5 6.8c0 .8.4 1.4 1 1.7-.9.4-1.5 1.2-1.5 2.2 0 1.4 1.2 2.3 3.5 2.3" />
+  <path d="M8 4.5c1.8 0 3 .9 3 2.3 0 .8-.4 1.4-1 1.7.9.4 1.5 1.2 1.5 2.2 0 1.4-1.2 2.3-3.5 2.3" />
 </svg>`;
-
-function sidebarView(){
-  const days=lastDays(7);
-  const peak=Math.max(50,...days.map(d=>d.minutes));
-  const weekTotal=days.reduce((n,d)=>n+d.minutes,0);
-  const grants=openGrants();
-  const soonest=grants.length?Math.min(...grants.map(g=>g.until)):0;
-
-  return `<div class="sidebar-top">
-    <div class="brand-header">
-      <div class="brand-row">
-        <div class="brand-squircle">${BRAIN_SVG}</div>
-        <div>
-          <h1 class="brand-title">The Brain Project</h1>
-          <p class="brand-sub">Focus &amp; Screen Time</p>
-        </div>
-      </div>
-    </div>
-
-    <nav class="sidebar-nav" aria-label="Điều hướng chính">
-      <button id="nav-focus" class="nav-item ${activeView==='focus'?'on':''}" data-nav="focus">
-        <span class="nav-item-left">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/>
-          </svg>
-          <span>Tập trung</span>
-        </span>
-      </button>
-      <button id="nav-analytics" class="nav-item ${activeView==='analytics'?'on':''}" data-nav="analytics">
-        <span class="nav-item-left">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
-          </svg>
-          <span>Thống kê</span>
-        </span>
-        <span class="nav-badge">${state.historyDays>=365?'Tất cả':`${state.historyDays} ngày`}</span>
-      </button>
-    </nav>
-
-    <div class="macos-card credit-card">
-      <div class="card-kicker-row">
-        <span class="card-kicker">Số dư Credit</span>
-        <span class="bolt-badge" aria-hidden="true">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-          </svg>
-        </span>
-      </div>
-      <div class="credit-balance">
-        <span class="credit-figure">${num(state.credits)}</span>
-        <span class="credit-unit">credit</span>
-      </div>
-      ${locked()?`<div class="sidebar-lock-pill"><b>Đang khóa cứng</b> · còn <span id="sidebar-lock-left">${hhmm(state.lockUntil-state.now)}</span></div>`:''}
-      ${grants.length?`<div class="sidebar-unlock-pill">
-        <div class="sidebar-unlock-top">
-          <span>Đang mở ${grants.length} mục</span>
-          <span id="sidebar-unlock-left" class="tabular-nums">${mmss(soonest-state.now)}</span>
-        </div>
-        <button class="link" data-action="endAll">Khoá lại tất cả ngay</button>
-      </div>`:''}
-      <button id="open-redeem-sheet" class="ghost full small" ${locked()||state.session||!state.targets.length?'disabled':''}>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>
-        </svg>
-        <span>Đổi credit mở tạm</span>
-      </button>
-    </div>
-  </div>
-
-  <div class="macos-card weekly-card">
-    <div class="weekly-head">
-      <span class="card-kicker">Nhịp độ tuần này</span>
-      <button id="open-stats" class="link" title="Thống kê (Ctrl+Shift+T)">Chi tiết</button>
-    </div>
-    <div class="week-bars" aria-label="Biểu đồ 7 ngày trong tuần">
-      ${days.map(d=>`<div class="week-day ${d.minutes?'has':''} ${d.today?'now':''}" title="${d.day}: ${d.minutes} phút">
-        <div class="week-track"><i style="height:${d.minutes?Math.max(16,Math.round(d.minutes/peak*100)):10}%"></i></div>
-        <span>${d.label}</span>
-      </div>`).join('')}
-    </div>
-    <div class="weekly-foot">
-      <span>Hôm nay <strong>${state.todayMinutes} phút</strong></span>
-      <span>7 ngày <strong>${weekTotal} phút</strong></span>
-    </div>
-  </div>`;
-}
 
 // ── Cảnh báo & Pro Note ─────────────────────────────────────────────────────
 function proValue(key){
@@ -215,7 +108,7 @@ function siteRow(t){
   const label=t.domain||t.name||t.exe;
   const g=grantFor(t.id);
   return `<div class="row" data-target-id="${esc(t.id)}">
-    <span class="mark ${t.exe?'app':''}">${t.exe?'▣':esc(label[0].toUpperCase())}</span>
+    <span class="mark ${g?'unlocked':''}">${t.exe?'▣':esc(label[0].toUpperCase())}</span>
     <span class="domain" title="${esc(t.exe?t.exe+'.exe':label)}">${esc(label)}</span>
     ${g
       ? `<b class="open-left" data-left="${esc(t.id)}">${mmss(g.until-state.now)}</b>
@@ -226,21 +119,16 @@ function siteRow(t){
   </div>`;
 }
 
-// ── Hero Focus Card (Cả Idle lẫn Đang chạy) ─────────────────────────────────
+// ── 2A. Swiss Minimalist Timer Hero (Unboxed Centerpiece) ───────────────────
 function focusHeroCard(){
   const s=state.session;
   const grants=openGrants();
-  const modeDesc=sessionMode==='onscreen'
-    ?'Chặn website và ứng dụng gây xao nhãng trong lúc làm việc trên máy.'
-    :'Rời khỏi màn hình (nhấn Win+L) — chỉ tính giờ khi màn hình thật sự bị khoá.';
 
-  let ringColor='var(--accent-blue)';
   let offset=0;
-  let badgeClass='';
-  let badgeText='Sẵn sàng';
+  let microClass='';
+  let microText=sessionMode==='away'?'Ngoài máy':'Sẵn sàng';
   let displayId='timer-display';
   let displayVal=`${String(minutes).padStart(2,'0')}:00`;
-  let subText={25:'Pomodoro tiêu chuẩn',50:'Phiên làm việc sâu',90:'Chu kỳ Ultradian',120:'Chuyên sâu cao độ'}[minutes]||`Tuỳ chỉnh ${minutes} phút`;
   let extraBody='';
 
   if(s){
@@ -248,23 +136,19 @@ function focusHeroCard(){
     const goal=creditsFor(s.durationMs/60000);
     if(away&&!s.lockedAt){
       const con=Math.max(0,Math.ceil((s.armedUntil-state.now)/1000));
-      ringColor='var(--accent-orange)';
-      badgeClass='warn';
-      badgeText='Chờ bạn khoá máy';
+      microClass='warn';
+      microText='Chờ bạn khoá máy';
       displayId='timer';
       displayVal=String(con);
-      subText='giây nữa là huỷ';
       extraBody=`<div class="warn"><b>Nhấn Win+L để khoá màn hình.</b><br>Mở khoá trước khi hết giờ là mất toàn bộ credit của phiên.</div>
         <div class="hero-cta"><button class="ghost danger big" data-action="cancel">Dừng phiên</button></div>`;
     } else {
       const ratio=s.durationMs>0?Math.min(1,Math.max(0,1-s.elapsedMs/s.durationMs)):0;
       offset=RING_CIRCUMFERENCE*(1-ratio);
-      ringColor=s.warnUntil?'var(--accent-orange)':'var(--accent-green)';
-      badgeClass=s.warnUntil?'warn':'running';
-      badgeText=s.warnUntil?'Cảnh báo vắng mặt':away?'Đang tập trung ngoài máy':'Đang tập trung';
+      microClass=s.warnUntil?'warn':'running';
+      microText=s.warnUntil?'Cảnh báo vắng mặt':away?'Ngoài máy':'Đang tập trung';
       displayId='timer';
       displayVal=mmss(s.durationMs-s.elapsedMs);
-      subText='còn lại';
       const canhBao=!away&&s.warnUntil
         ? `<div class="warn"><b>Bạn còn ở đó không?</b> Phiên sẽ huỷ sau <b id="idle-left">${Math.max(0,Math.ceil((s.warnUntil-state.now)/1000))}</b> giây nếu không có thao tác nào.<br>Chạm phím hoặc chuột là tiếp tục — không cần bấm gì ở đây.</div>`
         : '';
@@ -282,12 +166,10 @@ function focusHeroCard(){
     }
   } else if(grants.length){
     const soonest=Math.min(...grants.map(g=>g.until));
-    ringColor='var(--accent-orange)';
-    badgeClass='warn';
-    badgeText='Đang mở tạm';
+    microClass='warn';
+    microText='Đang mở tạm';
     displayId='grant-timer-display';
     displayVal=mmss(soonest-state.now);
-    subText=`${grants.length} mục đang được mở`;
     extraBody=`<div class="macos-subcard open-now">
       <div class="card-kicker">Đang mở bằng credit</div>
       ${grants.map(g=>`<div class="open-row">
@@ -307,42 +189,36 @@ function focusHeroCard(){
         <input id="custom-slider" class="custom-slider" type="range" min="1" max="180" value="${minutes}" aria-label="Thanh kéo số phút tập trung">
         <input id="custom" class="field narrow" type="number" min="1" max="180" value="${minutes}" aria-label="Số phút tập trung">
       </div>`:''}
-      ${ruleStrip(minutes)}
       <div class="hero-cta">
         <button class="primary big" data-action="start">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2.5 1.75L10.25 6L2.5 10.25V1.75Z"/></svg>
           <span>Bắt đầu tập trung · <span id="start-label">${minutes} phút</span></span>
         </button>
-      </div>`;
+      </div>
+      ${ruleStrip(minutes)}`;
   }
 
-  return `<section class="macos-card hero-card">
-    <div class="hero-head">
-      <div>
-        <h2 class="hero-title">Phiên tập trung</h2>
-        <p id="mode-description" class="hero-desc">${modeDesc}</p>
-      </div>
-      <div class="macos-segmented" id="mode-segmented" role="group" aria-label="Chế độ tập trung">
-        <div class="macos-segmented-thumb" id="mode-thumb"></div>
-        <button type="button" class="macos-segmented-btn mode-btn ${sessionMode==='onscreen'?'on':''}" data-mode="onscreen" ${s?'disabled':''}
-          title="Tính giờ khi bạn đang dùng máy. Rời máy quá lâu thì ứng dụng hỏi lại trước khi huỷ.">Trên máy</button>
-        <button type="button" class="macos-segmented-btn mode-btn ${sessionMode==='away'?'on':''}" data-mode="away" ${s?'disabled':''}
-          title="Cho việc không cần máy tính. Tính giờ bằng thời gian màn hình bị khoá — bắt đầu xong, nhấn Win+L.">Ngoài máy</button>
-      </div>
+  return `<section class="hero-card">
+    <div class="mode-tabs" role="tablist" aria-label="Chế độ tập trung">
+      <button type="button" class="mode-tab ${sessionMode==='onscreen'?'on':''}" data-mode="onscreen" ${s?'disabled':''}
+        title="Tính giờ khi bạn đang dùng máy. Rời máy quá lâu thì ứng dụng hỏi lại trước khi huỷ.">Trên máy</button>
+      <button type="button" class="mode-tab ${sessionMode==='away'?'on':''}" data-mode="away" ${s?'disabled':''}
+        title="Cho việc không cần máy tính. Tính giờ bằng thời gian màn hình bị khoá — bắt đầu xong, nhấn Win+L.">Ngoài máy</button>
     </div>
 
     <div class="hero-body">
       <div class="focus-ring-wrap">
-        <svg class="focus-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
-          <circle cx="110" cy="110" r="102" fill="none" stroke="var(--hairline)" stroke-width="1" stroke-dasharray="2 8.69"/>
-          <circle cx="110" cy="110" r="88" fill="none" stroke="var(--ring-track)" stroke-width="11"/>
-          <circle id="focus-progress-arc" cx="110" cy="110" r="88" fill="none" stroke="${ringColor}" stroke-width="11" stroke-linecap="round"
+        <svg class="focus-ring-svg" viewBox="0 0 240 240" aria-hidden="true">
+          <circle cx="120" cy="120" r="112" fill="none" stroke="var(--ring-track)" stroke-width="1.75"/>
+          <circle id="focus-progress-arc" cx="120" cy="120" r="112" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"
             stroke-dasharray="${RING_CIRCUMFERENCE.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/>
         </svg>
         <div class="focus-ring-center">
-          <span id="timer-status-badge" class="timer-badge ${badgeClass}">${badgeText}</span>
           <div id="${displayId}" class="figure">${displayVal}</div>
-          <span id="timer-sub-label" class="timer-sub">${subText}</span>
+          <div id="timer-status-badge" class="timer-micro ${microClass}">
+            <span class="timer-micro-dot"></span>
+            <span id="timer-sub-label">${microText}</span>
+          </div>
         </div>
       </div>
       ${extraBody}
@@ -350,7 +226,30 @@ function focusHeroCard(){
   </section>`;
 }
 
-// ── View 1: Tập trung & Giới hạn ─────────────────────────────────────────────
+// ── 2C. Ultra-Minimal Weekly Rhythm Footer Strip ────────────────────────────
+function weeklyFooterStrip(){
+  const days=lastDays(7);
+  const peak=Math.max(25,...days.map(d=>d.minutes));
+  const weekTotal=days.reduce((n,d)=>n+d.minutes,0);
+
+  return `<footer class="weekly-strip">
+    <div class="week-bars" aria-label="Biểu đồ 7 ngày trong tuần">
+      ${days.map(d=>{
+        const h=d.minutes?Math.max(8,Math.round(d.minutes/peak*18)):2;
+        return `<div class="week-day ${d.minutes?'has':''} ${d.today?'now':''}" data-nav="analytics" title="${d.day}: ${d.minutes} phút">
+          <div class="week-track"><i style="height:${h}px"></i></div>
+          <span>${d.label}</span>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="weekly-strip-right">
+      <span class="weekly-foot">Hôm nay <strong>${state.todayMinutes} phút</strong> · 7 ngày <strong>${weekTotal} phút</strong></span>
+      <button id="open-stats" class="link" title="Thống kê (Ctrl+Shift+T)">Chi tiết →</button>
+    </div>
+  </footer>`;
+}
+
+// ── View 1: Tập trung (Single-Focus Canvas) ──────────────────────────────────
 function readyView(){
   const sites=state.targets.filter(t=>t.domain), apps=state.targets.filter(t=>t.exe);
   return `<div class="stage-container">
@@ -360,29 +259,19 @@ function readyView(){
 
     ${focusHeroCard()}
 
-    <section class="section-block">
+    <section id="distraction-section" class="section-block">
       <div class="sites-head">
         <span class="section-kicker">Kiểm soát xao nhãng</span>
         ${locked()
           ? '<span class="section-kicker">Đang khóa</span>'
-          : `<button class="link" id="header-redeem-btn" ${state.session||!state.targets.length?'disabled':''}>Đổi credit để mở tạm ›</button>`}
+          : `<button class="link" id="header-redeem-btn" ${state.session||!state.targets.length?'disabled':''}>Đổi credit mở tạm →</button>`}
       </div>
 
       <div class="blocker-grid">
-        <div class="macos-card group">
+        <div class="surface-card group">
           <div class="group-top">
             <div class="group-head">
-              <div class="group-title-wrap">
-                <span class="group-ico blue" aria-hidden="true">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-                  </svg>
-                </span>
-                <div>
-                  <h3 class="group-title">Website</h3>
-                  <p class="group-sub">Chặn trên Chrome &amp; Edge</p>
-                </div>
-              </div>
+              <h3 class="group-title">Website</h3>
               <span class="group-count">${state.targets.length}/${state.maxTargets}</span>
             </div>
 
@@ -400,33 +289,17 @@ function readyView(){
 
           ${state.targets.length<state.maxTargets
             ? `<form class="add" data-form="targetAdd">
-                <div class="input-icon-wrap">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                  </svg>
-                  <input class="field" name="domain" maxlength="2048" placeholder="Dán link hoặc gõ tên miền..." aria-label="Website cần chặn" required>
-                </div>
+                <input class="field" name="domain" maxlength="2048" placeholder="Nhập tên miền (vd: reddit.com)..." aria-label="Website cần chặn" required>
                 <button class="ghost small">Thêm</button>
               </form>`
             : proNote(`Bạn đã dùng hết <b>${state.maxTargets} mục</b> của bản Free. Bản Pro chặn được ${proLimit()}.`)
-              || `<p class="small-note">Đã dùng hết ${state.maxTargets} mục. Bỏ chặn một mục để thêm mục mới.</p>`}
+              || `<p class="small-note" style="padding:10px 14px">Đã dùng hết ${state.maxTargets} mục. Bỏ chặn một mục để thêm mục mới.</p>`}
         </div>
 
-        <div class="macos-card group">
+        <div class="surface-card group">
           <div class="group-top">
             <div class="group-head">
-              <div class="group-title-wrap">
-                <span class="group-ico indigo" aria-hidden="true">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
-                    <rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>
-                  </svg>
-                </span>
-                <div>
-                  <h3 class="group-title">Ứng dụng và game</h3>
-                  <p class="group-sub">Phủ màn hình khi mở trong nền</p>
-                </div>
-              </div>
+              <h3 class="group-title">Ứng dụng và game</h3>
               <span class="group-count">${state.appBlocking?apps.length:'—'}</span>
             </div>
 
@@ -440,24 +313,23 @@ function readyView(){
           ${state.appBlocking&&!locked()
             ? `<div class="group-foot">
                 <button class="ghost add-app" id="add-app" ${state.session?'disabled':''}>
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
-                  </svg>
-                  <span>Chọn từ ứng dụng đang mở</span>
+                  <span>+ Chọn từ ứng dụng đang mở</span>
                 </button>
               </div>`
             : ''}
         </div>
       </div>
     </section>
+
+    ${weeklyFooterStrip()}
   </div>`;
 }
 
 // ── Gate View (Ghép nối lần đầu) ─────────────────────────────────────────────
 function gateView(){
-  return `<div class="macos-card gate-wrap gate">
+  return `<div class="surface-card gate-wrap gate">
     <div class="gate-head">
-      <div class="brand-squircle">${BRAIN_SVG}</div>
+      <div class="brand-mark">${SWISS_BRAIN_SVG}</div>
       <div>
         <h1>Còn một bước nữa: bật bộ chặn</h1>
       </div>
@@ -507,7 +379,7 @@ async function pickApp(){
     : '<span class="sheet-sub">Không thấy ứng dụng nào đang mở, hoặc mọi ứng dụng đang mở đều đã bị chặn. Mở ứng dụng bạn muốn chặn rồi thử lại.</span>';
 }
 
-// ── Hộp thoại Đổi credit mở tạm (từ Sidebar / Link tiêu đề) ──────────────────
+// ── Hộp thoại Đổi credit mở tạm (từ Top Bar Credit Badge / Link) ─────────────
 function renderRedeemDialog(){
   const eligible=state.targets.filter(t=>!grantFor(t.id));
   if(!eligible.some(t=>t.id===redeemTargetId)) redeemTargetId=eligible[0]?.id||null;
@@ -516,12 +388,12 @@ function renderRedeemDialog(){
   const hasTargets=eligible.length>0;
   $('#redeem-body').innerHTML=`<div class="redeem-section">
     <div class="macos-subcard redeem-balance-box">
-      <span>Số dư hiện tại</span>
+      <span>Số dư hiện có</span>
       <b>${num(state.credits)} credit</b>
     </div>
     ${hasTargets?`
       <div>
-        <div class="card-kicker" style="margin-bottom:8px">Chọn mục muốn mở tạm</div>
+        <div class="card-kicker" style="margin-bottom:8px">Chọn mục đang chặn</div>
         <div class="redeem-targets">
           ${eligible.map(t=>`<button type="button" class="redeem-target-btn ${t.id===redeemTargetId?'on':''}" data-redeem-target="${esc(t.id)}">
             <span>${esc(t.domain||t.name||t.exe)}</span>
@@ -530,9 +402,9 @@ function renderRedeemDialog(){
         </div>
       </div>
       <div>
-        <div class="card-kicker" style="margin-bottom:8px">Chọn thời gian mở (1 credit = 1 phút)</div>
+        <div class="card-kicker" style="margin-bottom:8px">Thời lượng mở tạm (1 credit = 1 phút)</div>
         <div class="redeem-packs">
-          ${state.packs.map(p=>`<button type="button" class="redeem-pack-btn ${p===redeemMinutes?'on':''}" data-redeem-mins="${p}" ${state.credits<p?'disabled':''}>${p} phút</button>`).join('')}
+          ${state.packs.map(p=>`<button type="button" class="redeem-pack-btn ${p===redeemMinutes?'on':''}" data-redeem-mins="${p}" ${state.credits<p?'disabled':''}>${p}p</button>`).join('')}
         </div>
       </div>
     `:`<p class="sheet-sub">Mọi mục trong danh sách đều đang mở hoặc bạn chưa thêm mục nào để chặn.</p>`}
@@ -678,7 +550,7 @@ function tabBlocker(){
 
 function tabLook(){
   const themes=[['system','Theo hệ thống'],['light','Sáng'],['dark','Tối']];
-  return `<div class="set-row col"><div><b>Giao diện</b><p>Mặc định đi theo cài đặt sáng/tối của Windows.</p></div>
+  return `<div class="set-row col"><div><b>Giao diện</b><p>Tối giản 3 màu Đen · Trắng · Đỏ theo phong cách Swiss Minimalist.</p></div>
     <span class="seg" role="group" aria-label="Chủ đề giao diện">${themes.map(([id,name])=>`<button class="${state.theme===id?'on':''}" data-theme="${id}">${name}</button>`).join('')}</span></div>`;
 }
 
@@ -703,7 +575,7 @@ function tabLock(){
 
 function tabLicense(){return licenseView()+plansView();}
 
-// ── View 2: Thống kê (Apple Screen Time Analytics) ───────────────────────────
+// ── View 2: Thống kê (Minimalist Swiss Analytics View) ───────────────────────
 const STATS_RANGES=[{n:7,ten:'7 ngày'},{n:30,ten:'30 ngày'},{n:90,ten:'90 ngày'},{n:0,ten:'Tất cả'}];
 
 function daysBack(n){
@@ -796,7 +668,7 @@ function analyticsView(){
 
   const chips=STATS_RANGES.map(r=>{
     const khoa=r.n===0?toiDa<365:r.n>toiDa;
-    return `<button class="chip-btn small ${statsRange===r.n?'on':''}" data-stats-range="${r.n}" ${khoa?'disabled title="Bản Pro xem lại được toàn bộ lịch sử"':''}>${r.ten}</button>`;
+    return `<button class="range-pill ${statsRange===r.n?'on':''}" data-stats-range="${r.n}" ${khoa?'disabled title="Bản Pro xem lại được toàn bộ lịch sử"':''}>${r.ten}</button>`;
   }).join('');
 
   const coDuLieu=rows.some(d=>d.minutes||d.interrupted);
@@ -805,54 +677,54 @@ function analyticsView(){
   return `<div id="view-analytics" class="stage-container">
     <div class="stats-header-bar">
       <div>
-        <div class="chips" style="margin:0;justify-content:flex-start">${chips}</div>
-        <p class="stat-range" style="margin-top:8px">${range.n===0?`Toàn bộ lịch sử · ${rows.length} ngày`:`${soNgay} ngày gần nhất`}${soSanh?' · '+soSanh:''}</p>
+        <div class="stats-range-pills">${chips}</div>
+        <p class="stat-range">${range.n===0?`Toàn bộ lịch sử · ${rows.length} ngày`:`${soNgay} ngày gần nhất`}${soSanh?' · '+soSanh:''}</p>
       </div>
-      <button class="primary small" data-nav="focus">+ Phiên tập trung mới</button>
+      <button class="link" data-nav="focus">← Quay lại đồng hồ</button>
     </div>
 
-    <div class="stats-top-grid">
-      <div class="macos-card metric-card">
-        <span class="card-kicker">Trung bình mỗi ngày</span>
-        <div class="metric-val"><b>${tb}</b><span>phút</span></div>
-        <p class="metric-sub green">${t.ngay?`Trên ${t.ngay} ngày có tập trung`:'Bắt đầu một phiên hôm nay'}</p>
+    <div class="surface-card stats-top-grid">
+      <div class="metric-card">
+        <span class="card-kicker">Hôm nay</span>
+        <div class="metric-val"><b>${state.todayMinutes}</b><span>phút</span></div>
+        <p class="metric-sub">${t.ngay?`Trung bình ${tb} phút/ngày`:'Bắt đầu một phiên hôm nay'}</p>
       </div>
-      <div class="macos-card metric-card">
+      <div class="metric-card">
         <span class="card-kicker">Tổng thời gian</span>
         <div class="metric-val"><b>${gioPhut(t.phut)}</b></div>
         <p class="metric-sub">${t.xong} phiên hoàn tất · ${t.do_} phiên bỏ dở</p>
       </div>
-      <div class="macos-card metric-card">
-        <span class="card-kicker">Credit hiện có</span>
-        <div class="metric-val"><b class="blue">${num(state.credits)}</b><span>credit</span></div>
+      <div class="metric-card">
+        <span class="card-kicker">Số dư Credit</span>
+        <div class="metric-val"><b class="accent">${num(state.credits)}</b><span>credit</span></div>
         <p class="metric-sub">Đổi được <b>${num(state.credits)} phút</b> mở tạm</p>
       </div>
     </div>
 
     <div class="stat-grid">
-      <div class="macos-card stat-mini"><span class="label">Tổng thời gian</span><b>${gioPhut(t.phut)}</b></div>
-      <div class="macos-card stat-mini"><span class="label">Trung bình mỗi ngày</span><b>${tb} phút</b></div>
-      <div class="macos-card stat-mini"><span class="label">Chuỗi hiện tại</span><b>${ks.nay} ngày</b></div>
-      <div class="macos-card stat-mini"><span class="label">Chuỗi dài nhất</span><b>${ks.dai} ngày</b></div>
-      <div class="macos-card stat-mini"><span class="label">Phiên hoàn tất</span><b>${t.xong}</b></div>
-      <div class="macos-card stat-mini"><span class="label">Phiên bỏ dở</span><b>${t.do_}</b></div>
-      <div class="macos-card stat-mini"><span class="label">Credit đã kiếm</span><b>${num(Number(t.credit.toFixed(2)))}</b></div>
-      <div class="macos-card stat-mini"><span class="label">Ngày nhiều nhất</span><b>${nhat&&nhat.minutes?`${nhat.minutes} phút`:'—'}</b>${nhat&&nhat.minutes?`<span class="sub">${ngayVn(nhat.day)}</span>`:''}</div>
+      <div class="stat-mini"><span class="label">Tổng thời gian</span><b>${gioPhut(t.phut)}</b></div>
+      <div class="stat-mini"><span class="label">Trung bình mỗi ngày</span><b>${tb} phút</b></div>
+      <div class="stat-mini"><span class="label">Chuỗi hiện tại</span><b>${ks.nay} ngày</b></div>
+      <div class="stat-mini"><span class="label">Chuỗi dài nhất</span><b>${ks.dai} ngày</b></div>
+      <div class="stat-mini"><span class="label">Phiên hoàn tất</span><b>${t.xong}</b></div>
+      <div class="stat-mini"><span class="label">Phiên bỏ dở</span><b>${t.do_}</b></div>
+      <div class="stat-mini"><span class="label">Credit đã kiếm</span><b>${num(Number(t.credit.toFixed(2)))}</b></div>
+      <div class="stat-mini"><span class="label">Ngày nhiều nhất</span><b>${nhat&&nhat.minutes?`${nhat.minutes} phút`:'—'}</b>${nhat&&nhat.minutes?`<span class="sub">${ngayVn(nhat.day)}</span>`:''}</div>
     </div>
 
     ${!coDuLieu?`<div class="empty big">Chưa có ngày nào trong khoảng này. Hoàn tất một phiên tập trung để bắt đầu.</div>`:
       soNgay&&soNgay<=7
-      ? `<div class="macos-card chart-card">
+      ? `<div class="surface-card chart-card">
           <div class="chart-head">
             <div>
-              <h2>Thời gian tập trung trong tuần</h2>
-              <p>Phân bổ thời gian tập trung sâu 7 ngày gần nhất</p>
+              <h2>Nhịp độ 7 ngày</h2>
+              <p>Phân bổ thời gian tập trung 7 ngày gần nhất</p>
             </div>
+            <span class="card-kicker">Tổng ${t.phut} phút</span>
           </div>
-          <div class="chart-goal-line">Mục tiêu gợi ý: 50 phút/ngày</div>
           <div class="analytics-bars">
             ${rows.map(d=>{
-              const pct=d.minutes?Math.max(8,Math.round(d.minutes/dinh*100)):4;
+              const pct=d.minutes?Math.max(8,Math.round(d.minutes/dinh*100)):3;
               const cls=d.minutes?(d.today?'today':'active'):'';
               return `<div class="analytics-bar-col" title="${d.day}: ${d.minutes} phút">
                 <span class="analytics-bar-val">${d.minutes}p</span>
@@ -862,12 +734,12 @@ function analyticsView(){
             }).join('')}
           </div>
         </div>`
-      : `<div class="macos-card chart-card">
+      : `<div class="surface-card chart-card">
           <div class="chart-head"><div><h2>Nhịp tập trung</h2><p>Mỗi ô là một ngày. Ô càng đậm càng nhiều phút.</p></div></div>
           ${luoiNhiet(rows)}
         </div>`}
 
-    <div class="macos-card chart-card">
+    <div class="surface-card chart-card">
       <div class="chart-head"><div><h2>Theo ngày</h2><p>Chỉ đếm phiên hoàn tất trọn vẹn.</p></div></div>
       ${proNote(`Bản Free xem lại được <b>${toiDa} ngày</b> gần nhất. Bản Pro xem lại được toàn bộ, từ ngày cài — dữ liệu những ngày trước đó vẫn nằm trên máy bạn và không bị xóa.`)||''}
       <div class="ratio">
@@ -949,10 +821,10 @@ function render(){
   if(state.theme==='system')delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme=state.theme;
 
-  const themeNow=effectiveTheme();
-  document.querySelectorAll('#theme-segmented .macos-segmented-btn').forEach(btn=>{
-    btn.classList.toggle('active',btn.dataset.theme===themeNow);
-  });
+  const isDark=effectiveTheme()==='dark';
+  $('#theme-icon-dark')?.classList.toggle('hidden',!isDark);
+  $('#theme-icon-light')?.classList.toggle('hidden',isDark);
+  if($('#theme-label'))$('#theme-label').textContent=isDark?'Tối':'Sáng';
 
   if(!custom&&!state.presets.includes(minutes))minutes=state.presets[0];
 
@@ -964,22 +836,23 @@ function render(){
   statusEl.classList.toggle('on',connected);
   statusEl.classList.toggle('unlocked',openGrants().length>0);
 
+  const creditBtn=$('#top-credit-btn');
+  const creditCount=$('#top-credit-count');
+  if(creditCount)creditCount.textContent=num(state.credits);
+
   const gate=!state.paired;
-  const sb=$('#app-sidebar');
+  $('#top-nav')?.classList.toggle('hidden',gate);
+  $('#bar-divider')?.classList.toggle('hidden',gate);
+  creditBtn?.classList.toggle('hidden',gate);
+
   if(gate){
-    sb.classList.add('hidden');
-    $('#sidebar-toggle').classList.add('hidden');
-    $('#toolbar-breadcrumb').textContent='Thiết lập ban đầu';
     $('#main').innerHTML=gateView();
   } else {
-    sb.classList.remove('hidden');
-    $('#sidebar-toggle').classList.remove('hidden');
-    sb.innerHTML=sidebarView();
+    $('#nav-focus')?.classList.toggle('on',activeView==='focus');
+    $('#nav-analytics')?.classList.toggle('on',activeView==='analytics');
     if(activeView==='analytics'){
-      $('#toolbar-breadcrumb').textContent='Thống kê & Thời gian sử dụng';
       $('#main').innerHTML=analyticsView();
     } else {
-      $('#toolbar-breadcrumb').textContent='Tập trung & Giới hạn';
       $('#main').innerHTML=readyView();
     }
   }
@@ -988,7 +861,6 @@ function render(){
   if($('#redeem-dialog').open)renderRedeemDialog();
   lastSignature=signature(state);
   live();
-  requestAnimationFrame(positionAllThumbs);
 }
 
 function live(){
@@ -1016,26 +888,35 @@ function live(){
   if(grants.length&&!ss){
     const soonest=Math.min(...grants.map(g=>g.until));
     const gDisp=$('#grant-timer-display');if(gDisp)gDisp.textContent=mmss(soonest-state.now);
-    const sUnlock=$('#sidebar-unlock-left');if(sUnlock)sUnlock.textContent=mmss(soonest-state.now);
   }
   for(const el of document.querySelectorAll('[data-left]')){
     const g=grantFor(el.dataset.left);
     if(g)el.textContent=mmss(g.until-state.now);
   }
   const left=$('#lock-left');if(left&&locked())left.textContent=hhmm(state.lockUntil-state.now);
-  const sLeft=$('#sidebar-lock-left');if(sLeft&&locked())sLeft.textContent=hhmm(state.lockUntil-state.now);
 }
 
 // ── Sự kiện người dùng ───────────────────────────────────────────────────────
 document.addEventListener('click',async e=>{
-  if(e.target.id==='drawer-overlay'){setSidebarOpen(false);return;}
-  const b=e.target.closest('button');if(!b)return;
+  const navEl=e.target.closest('[data-nav]');
+  const b=e.target.closest('button');
+  if(!b&&navEl){
+    activeView=navEl.dataset.nav;
+    if(activeView==='analytics')statsRange=7;
+    render();
+    return;
+  }
+  if(!b)return;
 
-  if(b.id==='sidebar-toggle'){setSidebarOpen(!sidebarOpen);return;}
   if(b.id==='open-setup'||b.id==='warn-setup'){$('#setup-body').innerHTML=setupView();$('#setup').showModal();return;}
   if(b.id==='setup-close'||b.id==='setup-done'){$('#setup').close();return;}
-  if(b.id==='open-stats'){statsRange=7;activeView='analytics';setSidebarOpen(false);render();return;}
-  if(b.id==='open-redeem-sheet'||b.id==='header-redeem-btn'){openRedeemDialog();return;}
+  if(b.id==='open-stats'){statsRange=7;activeView='analytics';render();return;}
+  if(b.id==='top-credit-btn'||b.id==='open-redeem-sheet'||b.id==='header-redeem-btn'){openRedeemDialog();return;}
+  if(b.id==='theme-toggle-btn'){
+    const next=effectiveTheme()==='dark'?'light':'dark';
+    act('settings',{theme:next});
+    return;
+  }
   if(b.id==='redeem-close'||b.id==='redeem-cancel'){$('#redeem-dialog').close();return;}
   if(b.dataset.redeemTarget){redeemTargetId=b.dataset.redeemTarget;renderRedeemDialog();return;}
   if(b.dataset.redeemMins){redeemMinutes=Number(b.dataset.redeemMins);renderRedeemDialog();return;}
@@ -1048,7 +929,6 @@ document.addEventListener('click',async e=>{
   if(b.dataset.nav){
     activeView=b.dataset.nav;
     if(activeView==='analytics')statsRange=7;
-    setSidebarOpen(false);
     render();
     return;
   }
@@ -1129,7 +1009,6 @@ document.addEventListener('input',e=>{
   if(e.target.id==='custom-slider'&&$('#custom'))$('#custom').value=String(minutes);
   if($('#start-label'))$('#start-label').textContent=minutes+' phút';
   if($('#timer-display'))$('#timer-display').textContent=`${String(minutes).padStart(2,'0')}:00`;
-  if($('#timer-sub-label'))$('#timer-sub-label').textContent=`Tuỳ chỉnh ${minutes} phút`;
   if($('#rule-minutes'))$('#rule-minutes').textContent=minutes+' phút';
   if($('#rule-credits'))$('#rule-credits').textContent=creditsFor(minutes)+' credit';
   if($('#rule-payoff'))$('#rule-payoff').textContent=creditsFor(minutes)+' phút';
@@ -1137,7 +1016,6 @@ document.addEventListener('input',e=>{
 
 document.addEventListener('change',e=>{if(e.target.id==='idle')act('settings',{idleSeconds:Number(e.target.value)});});
 
-window.addEventListener('resize',positionAllThumbs);
 window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{
   if(state&&state.theme==='system')render();
 });
@@ -1168,7 +1046,6 @@ document.addEventListener('keydown',e=>{
     if(state&&state.paired){
       activeView=activeView==='analytics'?'focus':'analytics';
       if(activeView==='analytics')statsRange=7;
-      setSidebarOpen(false);
       render();
     }
   }

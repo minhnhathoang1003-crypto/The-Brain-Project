@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,powerMonitor,safeStorage,dialog,shell,clipboard,nativeTheme,Menu,Tray}=require('electron');
+const {app,BrowserWindow,ipcMain,powerMonitor,safeStorage,dialog,shell,clipboard,nativeTheme,Menu,Tray,screen}=require('electron');
 const fs=require('node:fs'); const path=require('node:path'); const http=require('node:http'); const crypto=require('node:crypto');
 const {WebSocketServer,WebSocket}=require('ws'); const {Engine,initial,migrate,VERSION,WELCOME_CREDITS}=require('./engine.cjs');
 const {ForegroundWatcher,listWindows,uncoveredBrowser}=require('./foreground.cjs');
@@ -24,7 +24,7 @@ if(process.env.BRAIN_TEST_DIR) app.setPath('userData',process.env.BRAIN_TEST_DIR
 // chương trình lạ và hiện icon mặc định thay vì icon của shortcut.
 app.setAppUserModelId('com.humanos.brain');
 if(!app.requestSingleInstanceLock()) {app.quit();} else {
-let win,overlay,watcher,engine,server,wss,interval,tray=null,updater=null,bridgeError=null,quitting=false,blockedNow=null,closing={exe:'',until:0};
+let win,overlay,mini=null,watcher,engine,server,wss,interval,tray=null,updater=null,bridgeError=null,quitting=false,blockedNow=null,closing={exe:'',until:0};
 // Trình duyệt mà tiện ích không với tới được, ghi lại lần đầu thấy nó lên tiền cảnh.
 let uncovered=null, uncoveredBoQua=new Set();
 const PORT=process.env.BRAIN_TEST_DIR?Number(process.env.BRAIN_TEST_PORT||47831):47831;
@@ -96,7 +96,7 @@ app.whenReady().then(()=>{
     updater.start();
   }catch(e){ updater=null; }  // hỏng cập nhật không bao giờ được làm app không mở lên
 
-  const windowBackground=()=>nativeTheme.shouldUseDarkColors?'#1c1c1e':'#f5f5f7';
+  const windowBackground=()=>nativeTheme.shouldUseDarkColors?'#09090b':'#fafafa';
   const extensionConnected=()=>!!wss&&[...wss.clients].some(ws=>ws.authed&&ws.readyState===WebSocket.OPEN&&Date.now()-(ws.appliedAt||0)<5000);
   // Cảnh báo tự tắt khi người dùng đã xử lý: chặn hẳn trình duyệt đó, hoặc bảo bỏ qua.
   // Tính lại mỗi lần chụp thay vì giữ một cờ riêng, để không bao giờ có chuyện danh sách
@@ -123,7 +123,9 @@ app.whenReady().then(()=>{
   const snapshot=()=>({...engine.snapshot(),system:{extensionConnected:extensionConnected(),
     extension:(()=>{const v=extensionVersion();
       return extensionConnected()?{version:v,outdated:!v||cũHơn(v,MIN_EXTENSION),wanted:MIN_EXTENSION}:null;})(),bridgeError,platform:process.platform,version:app.getVersion(),update:updater?updater.snapshot():null,uncovered:uncoveredNow(),startup:khởiĐộngCùng(),packaged:app.isPackaged,extensionUrl:EXTENSION_URL}});
-  const broadcast=()=>{if(win&&!win.isDestroyed())win.webContents.send('state',snapshot());if(wss)for(const ws of wss.clients)if(ws.authed&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(engine.rules()));};
+  let capNhatKhay=()=>{};
+  let sendMini=()=>{};
+  const broadcast=()=>{const snap=snapshot();if(win&&!win.isDestroyed())win.webContents.send('state',snap);sendMini(snap);capNhatKhay();if(wss)for(const ws of wss.clients)if(ws.authed&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(engine.rules()));};
 
   // Kiểm lại bản quyền với máy chủ hai tuần một lần. Chạy trễ và không chờ: khởi động
   // không bao giờ được phụ thuộc vào mạng. Không nối được thì bản ghi giữ nguyên.
@@ -288,6 +290,7 @@ app.whenReady().then(()=>{
     if(type==='feedbackIssues'){await shell.openExternal(REPO+'/issues/new');return {ok:true};}
     if(type==='copyPairing'){clipboard.writeText(engine.s.token);return {ok:true,message:'Đã sao chép mã ghép nối.'};}
     if(type==='extensionFolder'){await shell.openPath(extensionFolder);return {ok:true};}
+    if(type==='miniToggle'){toggleMini(true);return {ok:true};}
     if(type==='reset'){
       // Nếu không chặn, xóa dữ liệu trở thành nút thoát chế độ khóa chỉ bằng một cú click.
       if(engine.s.lockUntil&&engine.s.lockUntil>Date.now())
@@ -303,30 +306,105 @@ app.whenReady().then(()=>{
   // lại bằng HTML. Nút tự vẽ luôn sai một thứ gì đó: vùng snap khi kéo lên mép trên,
   // menu chuột phải của cửa sổ, hành vi ở chế độ tương phản cao, kích thước theo DPI.
   const titleBarOverlay=()=>({color:windowBackground(),
-    symbolColor:nativeTheme.shouldUseDarkColors?'#f5f5f7':'#1d1d1f',height:52});
-  win=new BrowserWindow({width:1160,height:780,minWidth:540,minHeight:620,icon:path.join(__dirname,'../assets/icon.png'),backgroundColor:windowBackground(),title:'The Brain Project',autoHideMenuBar:true,titleBarStyle:'hidden',titleBarOverlay:titleBarOverlay(),webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
-  // Windows tự chạy app với --hidden (xem system 'startup'). Thu nhỏ chứ không ẩn hẳn:
-  // ứng dụng chưa có icon khay hệ thống, nên ẩn hẳn là một tiến trình vô hình — kiểu
-  // phần mềm mà chính người dùng cũng không biết mình đang chạy cái gì.
-  // ── Khay hệ thống ──────────────────────────────────────────────────────────
-  // Phần chặn ứng dụng và game CHỈ chạy khi ứng dụng còn chạy. Trước 0.8.1, bấm X là
-  // thoát hẳn — tức là vô hiệu hoá một tính năng Pro mà người dùng không hề biết.
-  // Có khay rồi thì đóng cửa sổ không còn đồng nghĩa với tắt bộ chặn.
+    symbolColor:nativeTheme.shouldUseDarkColors?'#f4f4f5':'#09090b',height:56});
+  win=new BrowserWindow({width:450,height:680,minWidth:400,minHeight:560,icon:path.join(__dirname,'../assets/icon.png'),backgroundColor:windowBackground(),title:'The Brain Project',autoHideMenuBar:true,titleBarStyle:'hidden',titleBarOverlay:titleBarOverlay(),webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+
+  // ── Mini Floating Bar (Trạng thái 0: siêu mảnh chỉ hiện đúng đồng hồ đếm ngược) ──
+  const miniVisible=()=>!!mini&&!mini.isDestroyed()&&mini.isVisible();
+  sendMini=(snap=snapshot())=>{if(mini&&!mini.isDestroyed())mini.webContents.send('mini',snap);};
+  function showMini(){
+    if(!mini||mini.isDestroyed()){
+      let x=undefined,y=undefined;
+      try{
+        const area=screen.getPrimaryDisplay().workArea;
+        x=area.x+area.width-236;
+        y=area.y+16;
+      }catch{}
+      mini=new BrowserWindow({width:220,height:42,x,y,show:false,frame:false,resizable:false,maximizable:false,minimizable:false,fullscreenable:false,alwaysOnTop:true,skipTaskbar:true,backgroundColor:windowBackground(),title:'The Brain Project · Mini',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+      mini.loadFile(path.join(__dirname,'ui/mini.html'));
+      mini.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+      mini.webContents.on('will-navigate',e=>e.preventDefault());
+      mini.on('closed',()=>{mini=null;capNhatKhay();});
+    }
+    const push=()=>sendMini();
+    if(mini.webContents.isLoading())mini.webContents.once('did-finish-load',push);else push();
+    mini.setAlwaysOnTop(true,'screen-saver');
+    mini.showInactive();
+    capNhatKhay();
+  }
+  function hideMini(){if(mini&&!mini.isDestroyed())mini.hide();capNhatKhay();}
+  function toggleMini(hideMain=false){
+    if(miniVisible()){hideMini();if(win&&!win.isDestroyed()){win.show();if(win.isMinimized())win.restore();win.focus();}}
+    else{showMini();if(hideMain&&win&&!win.isDestroyed())win.hide();}
+  }
+  const hien=()=>{if(win&&!win.isDestroyed()){win.show();if(win.isMinimized())win.restore();win.focus();}};
+  ipcMain.on('mini',(e,choice)=>{
+    if(!fromWindow(e,mini))return;
+    if(choice==='expand'){hideMini();hien();}
+    else if(choice==='hide'){hideMini();}
+    else if(choice==='start25'){try{engine.action('start',{minutes:25,mode:'onscreen'});broadcast();}catch{}}
+  });
+
+  // ── Khay hệ thống (Trạng thái 0: chuột phải bật nhanh phiên 25p/50p) ────────
+  const fmtMMSS=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return `${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;};
+  const fmtNum=n=>String(n).replace('.',',');
+  function batNhanhTuKhay(minutes,mode='onscreen'){
+    try{
+      engine.action('start',{minutes,mode});
+      if(!process.env.BRAIN_TEST_DIR)showMini();
+      broadcast();
+    }catch(err){
+      hien();
+      if(win&&!win.isDestroyed())win.webContents.send('activation',{ok:false,message:err.message});
+    }
+  }
+  capNhatKhay=()=>{
+    if(!tray)return;
+    const s=engine.s.session;
+    const credits=fmtNum(engine.s.credits);
+    const soMuc=engine.s.targets.length;
+    const coGrant=engine.s.grants.some(g=>g.until>Date.now());
+    const muc=[];
+    if(s){
+      const awayWait=s.mode==='away'&&!s.lockedAt;
+      const con=awayWait
+        ? `${Math.max(0,Math.ceil((s.armedUntil-Date.now())/1000))} giây để khoá máy`
+        : fmtMMSS(s.durationMs-s.elapsedMs);
+      tray.setToolTip(`The Brain Project — ${awayWait?'Chờ khoá máy (Win+L)':'Đang tập trung · còn '+con}`);
+      muc.push(
+        {label:awayWait?`● Chờ khoá màn hình (${con})`:`● Đang tập trung · còn ${con}`,enabled:false},
+        {label:'■ Dừng phiên tập trung',click:()=>{
+          hien();
+          const chon=dialog.showMessageBoxSync(win,{type:'question',buttons:['Tiếp tục tập trung','Dừng và hủy phiên'],defaultId:0,cancelId:0,message:'Dừng phiên tập trung lúc này sẽ mất toàn bộ credit đang tích lũy.'});
+          if(chon===1){engine.action('cancel');broadcast();}
+        }}
+      );
+    } else {
+      tray.setToolTip(`The Brain Project — ${credits} credit · Đang chặn ${soMuc} mục`);
+      muc.push(
+        {label:`⚡ Số dư: ${credits} credit · Đang chặn ${soMuc} mục`,enabled:false},
+        {type:'separator'},
+        {label:'▶ Bắt đầu nhanh · 25 phút (+5 credit)',enabled:!coGrant,click:()=>batNhanhTuKhay(25,'onscreen')},
+        {label:'▶ Bắt đầu nhanh · 50 phút (+10 credit)',enabled:!coGrant,click:()=>batNhanhTuKhay(50,'onscreen')},
+        {label:'⏾ Phiên ngoài máy · 25 phút (Win+L)',enabled:!coGrant,click:()=>batNhanhTuKhay(25,'away')}
+      );
+    }
+    muc.push(
+      {type:'separator'},
+      {label:miniVisible()?'Ẩn thanh đồng hồ nổi (Mini Bar)':'◰ Thanh đồng hồ nổi (Mini Bar)',click:()=>toggleMini(false)},
+      {label:'Mở The Brain Project',click:hien},
+      {type:'separator'},
+      {label:'Thoát',click:()=>{if(win&&!win.isDestroyed())win.close();else app.quit();}}
+    );
+    try{tray.setContextMenu(Menu.buildFromTemplate(muc));}catch{}
+  };
   function dungKhay(){
     if(tray)return;
     try{ tray=new Tray(path.join(__dirname,'../assets/icon.ico')); }
-    catch{ tray=null; return; }           // không dựng được khay thì thôi, đừng làm app chết
-    tray.setToolTip('The Brain Project');
-    const hien=()=>{if(win&&!win.isDestroyed()){win.show();if(win.isMinimized())win.restore();win.focus();}};
+    catch{ tray=null; return; }
     tray.on('click',hien);
     tray.on('double-click',hien);
-    tray.setContextMenu(Menu.buildFromTemplate([
-      {label:'Mở The Brain Project',click:hien},
-      {type:'separator'},
-      // Thoát từ khay là lối ra thật, không phải lối tắt trốn phiên tập trung: nó đi
-      // qua đúng cửa sổ close nên vẫn hỏi lại nếu đang có phiên đang chạy.
-      {label:'Thoát',click:()=>{if(win&&!win.isDestroyed())win.close();else app.quit();}},
-    ]));
+    capNhatKhay();
   }
   dungKhay();
   // Có khay rồi thì ẩn hẳn mới là đúng: ứng dụng vẫn nhìn thấy được ở khay, không phải
@@ -362,10 +440,10 @@ app.whenReady().then(()=>{
       engine.action('settings',{closeAction:chon===0?'tray':'quit'});
       broadcast();
     }
-    if(engine.s.closeAction==='tray'){e.preventDefault();win.hide();}
+    if(engine.s.closeAction==='tray'){e.preventDefault();win.hide();if(engine.s.session&&!process.env.BRAIN_TEST_DIR)showMini();}
   });
   // Chỉ thoát sau khi cửa sổ chính thực sự đóng: lựa chọn tiếp tục tập trung vẫn được tôn trọng.
-  win.on('closed',()=>{win=null;app.quit();});
+  win.on('closed',()=>{win=null;if(mini&&!mini.isDestroyed())mini.destroy();mini=null;app.quit();});
   // Khoá màn hình và máy ngủ có Ý NGHĨA NGƯỢC NHAU ở hai loại phiên.
   //
   //   Phiên trên máy — bạn hứa ngồi ở máy. Khoá hoặc ngủ là vi phạm, huỷ như cũ.
@@ -444,5 +522,5 @@ app.whenReady().then(()=>{
   },1000);
 });
 app.on('window-all-closed',()=>app.quit());
-app.on('before-quit',()=>{quitting=true;tray?.destroy();tray=null;clearInterval(interval);watcher?.stop();if(engine)engine.stop('Ứng dụng đã thoát');if(wss)for(const ws of wss.clients)ws.close();server?.close();});
+app.on('before-quit',()=>{quitting=true;if(mini&&!mini.isDestroyed())mini.destroy();mini=null;tray?.destroy();tray=null;clearInterval(interval);watcher?.stop();if(engine)engine.stop('Ứng dụng đã thoát');if(wss)for(const ws of wss.clients)ws.close();server?.close();});
 }

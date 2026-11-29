@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>The Brain Project · Mini</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="mini-body">
+  <div class="mini-bar">
+    <div class="mini-left">
+      <span id="mini-dot" class="mini-dot"></span>
+      <span id="mini-timer" class="mini-timer tabular-nums">25:00</span>
+      <span id="mini-sub" class="mini-sub">Sẵn sàng</span>
+    </div>
+    <div class="mini-actions">
+      <button id="mini-start" class="mini-btn" title="Bắt đầu nhanh 25 phút" aria-label="Bắt đầu nhanh 25 phút">▶</button>
+      <button id="mini-expand" class="mini-btn" title="Mở cửa sổ chính" aria-label="Mở cửa sổ chính">↗</button>
+      <button id="mini-close" class="mini-btn" title="Ẩn thanh đồng hồ nổi" aria-label="Ẩn thanh đồng hồ nổi">×</button>
+    </div>
+    <div class="mini-track"><i id="mini-progress" style="width:0%"></i></div>
+  </div>
+  <script src="mini.js"></script>
+</body>
+</html>
