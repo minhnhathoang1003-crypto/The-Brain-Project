@@ -1,5 +1,5 @@
 /* The Brain Project — trang giới thiệu
-   Đơn sắc, đúng tinh thần ứng dụng: chỉ đen, trắng và các mức xám. */
+   Liquid Glass, Ambient Glow & Interactive Animations (Monochrome & High-Craft Edition) */
 
 /* Inter tự host. Trước đây font kéo từ Google Fonts với display=swap: gần một giây
    đầu trang vẽ bằng Segoe UI rồi Inter đến và cả hero nhảy một cái — đo được CLS 0,1834,
@@ -73,22 +73,46 @@
 :root {
   --bg: #ffffff;
   --fg: #0b0b0b;
-  --muted: #6f6f6f;
-  --faint: #9a9a9a;
-  --line: #e6e6e6;
-  --line-soft: #f0f0f0;
-  --surface: #fafafa;
-  --inverse-bg: #0b0b0b;
-  --inverse-fg: #f2f2f2;
-  --inverse-muted: #9e9e9e;
-  --inverse-line: #262626;
+  --muted: #666666;
+  --faint: #929292;
+  --line: #e4e4e7;
+  --line-soft: #f1f1f4;
+  --surface: #f8f8fa;
+  --inverse-bg: #0b0b0d;
+  --inverse-fg: #f4f4f6;
+  --inverse-muted: #9e9ea6;
+  --inverse-line: #26262b;
   --mark-filter: none;
   --shot-shade: none;
 
+  /* Liquid Glass & Ambient Glow tokens */
+  --accent: #6366f1;
+  --accent-2: #06b6d4;
+  --accent-3: #10b981;
+  --glass-bg: rgba(255, 255, 255, 0.68);
+  --glass-bg-strong: rgba(255, 255, 255, 0.84);
+  --glass-border: rgba(15, 15, 20, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.92);
+  --glass-shadow:
+    0 12px 36px -8px rgba(15, 15, 25, 0.07),
+    0 2px 8px -2px rgba(15, 15, 25, 0.04),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 0 rgba(15, 15, 25, 0.03);
+  --glass-shadow-hover:
+    0 22px 48px -12px rgba(99, 102, 241, 0.14),
+    0 8px 20px -4px rgba(6, 182, 212, 0.08),
+    inset 0 1px 0 0 rgba(255, 255, 255, 1),
+    inset 0 0 20px rgba(99, 102, 241, 0.04);
+  --glow-primary: rgba(99, 102, 241, 0.22);
+  --glow-secondary: rgba(6, 182, 212, 0.18);
+  --glow-tertiary: rgba(16, 185, 129, 0.14);
+  --spotlight-color: rgba(99, 102, 241, 0.09);
+
   --pad: clamp(20px, 5vw, 72px);
   --gap-section: clamp(88px, 12vw, 152px);
-  --radius: 10px;
+  --radius: 14px;
   --ease: cubic-bezier(.2, .7, .3, 1);
+  --ease-spring: cubic-bezier(.16, 1, .3, 1);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -106,6 +130,25 @@
     --inverse-line: #dcdcdc;
     --mark-filter: invert(1);
     --shot-shade: brightness(.92);
+
+    --glass-bg: rgba(20, 20, 24, 0.62);
+    --glass-bg-strong: rgba(24, 24, 29, 0.78);
+    --glass-border: rgba(255, 255, 255, 0.11);
+    --glass-highlight: rgba(255, 255, 255, 0.2);
+    --glass-shadow:
+      0 16px 40px -10px rgba(0, 0, 0, 0.65),
+      0 4px 12px -2px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.15),
+      inset 0 -1px 0 0 rgba(255, 255, 255, 0.04);
+    --glass-shadow-hover:
+      0 24px 56px -12px rgba(99, 102, 241, 0.25),
+      0 8px 24px -4px rgba(6, 182, 212, 0.16),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+      inset 0 0 24px rgba(99, 102, 241, 0.08);
+    --glow-primary: rgba(99, 102, 241, 0.32);
+    --glow-secondary: rgba(6, 182, 212, 0.24);
+    --glow-tertiary: rgba(16, 185, 129, 0.2);
+    --spotlight-color: rgba(129, 140, 248, 0.13);
   }
 }
 
@@ -123,6 +166,25 @@
   --inverse-line: #dcdcdc;
   --mark-filter: invert(1);
   --shot-shade: brightness(.92);
+
+  --glass-bg: rgba(20, 20, 24, 0.62);
+  --glass-bg-strong: rgba(24, 24, 29, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-highlight: rgba(255, 255, 255, 0.2);
+  --glass-shadow:
+    0 16px 40px -10px rgba(0, 0, 0, 0.65),
+    0 4px 12px -2px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.15),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.04);
+  --glass-shadow-hover:
+    0 24px 56px -12px rgba(99, 102, 241, 0.25),
+    0 8px 24px -4px rgba(6, 182, 212, 0.16),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 24px rgba(99, 102, 241, 0.08);
+  --glow-primary: rgba(99, 102, 241, 0.32);
+  --glow-secondary: rgba(6, 182, 212, 0.24);
+  --glow-tertiary: rgba(16, 185, 129, 0.2);
+  --spotlight-color: rgba(129, 140, 248, 0.13);
 }
 
 * { box-sizing: border-box; }
@@ -139,6 +201,67 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   font-feature-settings: "cv05" 1, "ss01" 1;
+  position: relative;
+  overflow-x: clip;
+}
+
+/* ── Ambient Aurora Glow Background (Fixed, 0 layout shift) ── */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(85px);
+  opacity: 0.75;
+  will-change: transform;
+}
+
+body::before {
+  top: -12vh;
+  left: 50%;
+  width: min(820px, 92vw);
+  height: 440px;
+  transform: translate3d(-50%, 0, 0);
+  background: radial-gradient(circle at 35% 40%, var(--glow-primary), var(--glow-secondary) 55%, transparent 78%);
+  animation: auroraFloat 16s ease-in-out infinite alternate;
+}
+
+body::after {
+  bottom: 5vh;
+  right: -10vw;
+  width: min(640px, 85vw);
+  height: 420px;
+  background: radial-gradient(circle at 60% 60%, var(--glow-secondary), var(--glow-tertiary) 55%, transparent 78%);
+  animation: auroraFloat2 20s ease-in-out infinite alternate;
+}
+
+@keyframes auroraFloat {
+  0% { transform: translate3d(-52%, 0, 0) scale(1) rotate(0deg); }
+  50% { transform: translate3d(-46%, 28px, 0) scale(1.06) rotate(4deg); }
+  100% { transform: translate3d(-54%, -16px, 0) scale(0.96) rotate(-3deg); }
+}
+
+@keyframes auroraFloat2 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-40px, -30px, 0) scale(1.08); }
+  100% { transform: translate3d(20px, 20px, 0) scale(0.94); }
+}
+
+@keyframes liquidShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.03); }
+}
+
+@keyframes heroFadeUp {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 img { max-width: 100%; height: auto; display: block; }
@@ -158,56 +281,81 @@ a { color: inherit; }
 
 :focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 4px; }
 
-/* ── Thanh trên ─────────────────────────────────────────── */
+/* ── Thanh trên (Liquid Glass Capsule Header) ───────────── */
 
 .topbar {
   position: sticky; top: 0; z-index: 40;
   display: flex; align-items: center; gap: 24px;
   padding: 14px var(--pad);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: saturate(1.4) blur(12px);
-  border-bottom: 1px solid var(--line);
+  background: var(--glass-bg);
+  backdrop-filter: saturate(1.8) blur(20px);
+  -webkit-backdrop-filter: saturate(1.8) blur(20px);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow:
+    0 4px 24px -4px rgba(0, 0, 0, 0.05),
+    inset 0 1px 0 0 var(--glass-highlight);
+  transition: background .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease);
 }
 
 .brand {
   display: flex; align-items: center; gap: 10px;
   font-weight: 600; letter-spacing: -.01em; text-decoration: none;
   margin-right: auto;
-  /* Đệm dọc chỉ để nới vùng chạm lên 44px theo khuyến nghị của di động;
-     không có nền nên nhìn không khác gì. */
   padding: 8px 0;
+  transition: transform .2s var(--ease-spring);
 }
-.brand-mark { filter: var(--mark-filter); border-radius: 6px; }
+.brand:hover { transform: translateY(-1px); }
+.brand-mark {
+  filter: var(--mark-filter); border-radius: 7px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  transition: transform .25s var(--ease-spring), box-shadow .25s var(--ease);
+}
+.brand:hover .brand-mark {
+  transform: scale(1.06) rotate(-3deg);
+  box-shadow: 0 4px 14px var(--glow-primary);
+}
 
-.topnav { display: flex; gap: 26px; }
+.topnav { display: flex; gap: 8px; align-items: center; }
 .topnav a {
   color: var(--muted); text-decoration: none; font-size: 14.5px;
-  transition: color .16s var(--ease);
+  padding: 6px 13px; border-radius: 999px;
+  position: relative;
+  transition: color .2s var(--ease), background .2s var(--ease), box-shadow .2s var(--ease);
 }
-.topnav a:hover { color: var(--fg); }
+.topnav a:hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+  box-shadow: inset 0 1px 0 0 var(--glass-highlight);
+}
 @media (max-width: 860px) { .topnav { display: none; } }
 
-/* Công tắc sáng/tối, dáng iOS: rãnh bo tròn hết cỡ, núm trượt ngang.
-   Chỉ hai trạng thái. Chưa ai gạt thì trang đi theo hệ thống và công tắc
-   phản ánh đúng thứ đang hiển thị; gạt một lần là lựa chọn đó được nhớ. */
+/* Công tắc sáng/tối, dáng Liquid Glass iOS */
 .theme-switch {
   appearance: none; border: 0; background: none; padding: 4px; cursor: pointer;
   display: inline-flex; align-items: center; border-radius: 999px;
 }
 .theme-track {
   position: relative; display: block; width: 46px; height: 27px;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
-  transition: background .22s var(--ease), border-color .22s var(--ease);
+  border: 1px solid var(--glass-border); border-radius: 999px;
+  background: var(--glass-bg-strong);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08), inset 0 1px 0 0 var(--glass-highlight);
+  transition: background .22s var(--ease), border-color .22s var(--ease), box-shadow .22s var(--ease);
 }
 .theme-knob {
   position: absolute; top: 2px; left: 2px; width: 21px; height: 21px;
   border-radius: 50%; background: var(--fg);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .28);
-  transition: transform .22s var(--ease), background .22s var(--ease);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .35);
+  transition: transform .24s var(--ease-spring), background .22s var(--ease), box-shadow .22s var(--ease);
 }
-.theme-switch[aria-checked="true"] .theme-track { background: var(--fg); border-color: var(--fg); }
+.theme-switch[aria-checked="true"] .theme-track {
+  background: var(--fg); border-color: var(--fg);
+  box-shadow: 0 0 16px var(--glow-primary);
+}
 .theme-switch[aria-checked="true"] .theme-knob { transform: translateX(19px); background: var(--bg); }
-.theme-switch:hover .theme-track { border-color: var(--muted); }
+.theme-switch:hover .theme-track {
+  border-color: var(--muted);
+  box-shadow: 0 0 14px var(--glow-primary), inset 0 1px 0 0 var(--glass-highlight);
+}
 .theme-switch:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 @media (max-width: 560px) {
   .theme-track { width: 42px; height: 25px; }
@@ -229,25 +377,33 @@ main { display: block; }
   padding: 0 var(--pad);
 }
 
-.section { padding-top: var(--gap-section); }
+.section { padding-top: var(--gap-section); position: relative; }
 .section:last-of-type { padding-bottom: var(--gap-section); }
 
-/* Tiêu đề: rất nặng, tracking siết chặt, dòng sát nhau — đúng ngôn ngữ của
-   Digital Minimalist và Easlo. Cỡ chữ càng lớn thì tracking càng phải âm sâu. */
-/* line-height phải rộng hơn bản gốc tiếng Anh: tiếng Việt có dấu chồng hai tầng
-   (ậ, ể, ữ) nên 1.05 như Digital Minimalist dùng sẽ làm dấu chạm dòng trên. */
+/* Tiêu đề */
 h1, h2, h3 { line-height: 1.16; margin: 0; text-wrap: balance; font-weight: 800; }
 
 h2 { font-size: clamp(28px, 4.4vw, 46px); letter-spacing: -.032em; line-height: 1.18; margin-bottom: 18px; }
 h3 { font-size: 18px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; }
 
-/* Nửa sau của tiêu đề chuyển xám. Chính là cú "Latest. Read what's new, right now."
-   — một câu, hai sắc độ: vế được nhấn đứng trước, phần còn lại lùi ra sau. */
 .dim { color: var(--faint); }
 
 .kicker {
+  display: inline-flex; align-items: center; gap: 8px;
   font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase;
-  color: var(--faint); margin: 0 0 16px; font-weight: 600;
+  color: var(--muted); margin: 0 0 16px; font-weight: 600;
+  padding: 5px 13px; border-radius: 999px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.kicker::before {
+  content: "";
+  width: 6px; height: 6px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 8px var(--accent);
 }
 
 .section-lede {
@@ -259,11 +415,55 @@ h3 { font-size: 18px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3
 
 /* ── Hero ───────────────────────────────────────────────── */
 
-.hero { padding-top: clamp(56px, 9vw, 108px); text-align: center; }
+.hero {
+  padding-top: clamp(56px, 9vw, 108px);
+  text-align: center;
+  position: relative;
+}
+
+/* Hào quang trung tâm phía sau Hero */
+.hero::before {
+  content: "";
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  width: min(760px, 90vw);
+  height: 360px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, var(--glow-primary) 0%, var(--glow-secondary) 42%, transparent 72%);
+  filter: blur(64px);
+  pointer-events: none;
+  z-index: -1;
+  animation: pulseGlow 8s ease-in-out infinite;
+}
 
 .eyebrow {
-  font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase;
-  color: var(--faint); margin: 0 0 24px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 11.5px; letter-spacing: .11em; text-transform: uppercase;
+  color: var(--muted); margin: 0 auto 24px; font-weight: 600;
+  padding: 6px 16px; border-radius: 999px;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), 0 0 24px -4px var(--glow-primary);
+  backdrop-filter: saturate(1.6) blur(14px);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px);
+  position: relative;
+  overflow: hidden;
+}
+.eyebrow::before {
+  content: "";
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent-3);
+  box-shadow: 0 0 10px var(--accent-3);
+  flex-shrink: 0;
+}
+.eyebrow::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
+  background-size: 200% 100%;
+  animation: liquidShimmer 6s infinite linear;
+  pointer-events: none;
 }
 
 h1 {
@@ -284,81 +484,158 @@ h1 {
 
 .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 
+/* ── Buttons: Liquid Glass & Specular Glow ──────────────── */
+
 .btn {
+  position: relative;
   display: inline-flex; align-items: center; justify-content: center;
   padding: 15px 30px; border-radius: 999px;
   font-size: 15.5px; font-weight: 600; text-decoration: none;
   border: 1px solid transparent; cursor: pointer;
-  transition: transform .16s var(--ease), background .16s var(--ease), border-color .16s var(--ease), opacity .16s var(--ease);
+  overflow: hidden;
+  transition:
+    transform .22s var(--ease-spring),
+    background .22s var(--ease),
+    border-color .22s var(--ease),
+    box-shadow .25s var(--ease),
+    opacity .2s var(--ease);
 }
-.btn:active { transform: translateY(1px); }
-/* Mọi thứ bấm được đều phải nhúc nhích ngay lúc nhấn, không chỉ hai nút lớn. */
-.calc-tab:active, .gallery-tab:active, .theme-switch:active { transform: scale(0.97); }
-.calc-tab, .gallery-tab { transition: background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease), transform .1s ease-out; }
-.theme-switch { transition: transform .1s ease-out; }
+.btn:active { transform: translateY(1px) scale(0.98); }
 
-.btn-primary { background: var(--fg); color: var(--bg); }
-.btn-primary:hover { opacity: .84; transform: translateY(-1px); }
+/* Mọi thứ bấm được đều phải nhúc nhích ngay lúc nhấn */
+.calc-tab:active, .gallery-tab:active, .theme-switch:active,
+.calc-tabs button:active, .gallery-tabs button:active { transform: scale(0.96); }
+.calc-tab, .gallery-tab { transition: background .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease), transform .12s ease-out; }
+.theme-switch { transition: transform .12s ease-out; }
 
-.btn-ghost { border-color: var(--line); color: var(--fg); background: var(--bg); }
-.btn-ghost:hover { border-color: var(--fg); transform: translateY(-1px); }
+.btn-primary {
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow:
+    0 10px 28px -6px var(--glow-primary),
+    0 4px 12px -2px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.35);
+}
+.btn-primary::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.24) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: liquidShimmer 5s infinite linear;
+  pointer-events: none;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 36px -6px var(--glow-primary),
+    0 6px 18px -2px var(--glow-secondary),
+    0 4px 12px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.5);
+}
+
+.btn-ghost {
+  border-color: var(--glass-border);
+  color: var(--fg);
+  background: var(--glass-bg-strong);
+  backdrop-filter: saturate(1.6) blur(16px);
+  -webkit-backdrop-filter: saturate(1.6) blur(16px);
+  box-shadow: var(--glass-shadow);
+}
+.btn-ghost:hover {
+  border-color: color-mix(in srgb, var(--fg) 35%, transparent);
+  transform: translateY(-2px);
+  box-shadow: var(--glass-shadow-hover);
+}
 
 .cta-meta {
   font-size: 13.5px; color: var(--faint); margin: 18px 0 0;
   max-width: 56ch; margin-inline: auto;
 }
-.cta-meta a { color: var(--muted); }
+.cta-meta a { color: var(--muted); transition: color .16s var(--ease); }
+.cta-meta a:hover { color: var(--fg); }
 
-/* ── Ảnh chụp ───────────────────────────────────────────── */
+/* ── Ảnh chụp & Khung Video (Liquid Glass Showcase Frame) ─ */
 
-/* Ảnh nằm trong một tấm xám bo góc lớn, có đệm quanh — cách Digital Minimalist
-   và Easlo trình bày ảnh sản phẩm. Bản thân ảnh cũng bo góc nhẹ để không cấn góc. */
 .shot {
+  position: relative;
   margin: 0;
-  border: 0;
-  border-radius: 24px;
+  border: 1px solid var(--glass-border);
+  border-radius: 26px;
   overflow: hidden;
-  background: var(--surface);
+  background: var(--glass-bg);
+  backdrop-filter: saturate(1.6) blur(22px);
+  -webkit-backdrop-filter: saturate(1.6) blur(22px);
   padding: clamp(14px, 2.4vw, 30px);
+  box-shadow:
+    var(--glass-shadow),
+    0 28px 68px -18px var(--glow-primary),
+    0 12px 36px -12px var(--glow-secondary);
+  transition: box-shadow .4s var(--ease), border-color .35s var(--ease), transform .4s var(--ease-spring);
 }
-/* height:auto là bắt buộc, không phải cho đẹp: thiếu nó thì trình duyệt bỏ qua
-   tỉ lệ suy ra từ thuộc tính width/height, và khung ảnh giữ nguyên tỉ lệ của ảnh
-   cũ cho tới khi ảnh mới tải xong — đúng lúc bố cục bị xô. */
-.shot img { filter: var(--shot-shade); width: 100%; height: auto; border-radius: 12px; display: block; }
-/* Ảnh cửa sổ hẹp chỉ rộng 780 CSS px thật, kéo ra cho đầy ô 916px là tự làm nó mờ — nên
-   app.js đặt max-width riêng cho từng ảnh và ảnh đứng giữa ô.
-   Vẫn phải giữ width: 100%: đặt width: auto thì trước khi ảnh (lazy) tải xong, CSS này
-   đè mất thuộc tính width="932" của thẻ và khung co về 0 — đo được đúng 0px trên cả bốn
-   cỡ điện thoại — rồi bung ra khi ảnh về, tức là đúng thứ dịch chuyển mà aspect-ratio
-   trong app.js sinh ra để chặn. */
-#gallery-img { width: 100%; max-width: 932px; margin-inline: auto; }
+.shot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, var(--glass-highlight), transparent 45%, var(--glow-primary) 85%, var(--glow-secondary));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.shot:hover {
+  box-shadow:
+    var(--glass-shadow-hover),
+    0 34px 80px -16px var(--glow-primary),
+    0 16px 44px -10px var(--glow-secondary);
+}
 
-/* Đoạn phim ở hero. Nó nằm đúng chỗ ảnh cũ và chiếm đúng chỗ đó ngay từ đầu nhờ
-   width/height trên thẻ, nên không có cú dịch chuyển nào khi phim tải xong. */
-.shot video { filter: var(--shot-shade); width: 100%; height: auto; border-radius: 12px; display: block; background: var(--surface); }
+/* height:auto là bắt buộc để giữ đúng tỉ lệ nội tại và tránh CLS */
+.shot img {
+  filter: var(--shot-shade);
+  width: 100%; height: auto;
+  border-radius: 14px;
+  display: block;
+  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.22);
+  transition: opacity .25s var(--ease), transform .35s var(--ease-spring);
+}
+#gallery-img { width: 100%; max-width: 932px; margin-inline: auto; }
+#gallery-img.is-switching { opacity: 0.72; transform: scale(0.992); }
+
+/* Đoạn phim ở hero */
+.shot video {
+  filter: var(--shot-shade);
+  width: 100%; height: auto;
+  border-radius: 14px;
+  display: block;
+  background: var(--surface);
+  box-shadow: 0 12px 36px -8px rgba(0, 0, 0, 0.25);
+}
 .video-wrap { position: relative; }
 
-/* Đoạn phim tự chạy và lặp mãi, nên bắt buộc phải có cách dừng nó lại (WCAG 2.2.2).
-   Nút chỉ hiện khi JS bật được phim — không có JS thì phim đứng yên ở poster, chẳng
-   có gì cần dừng. */
+/* Nút Tạm dừng / Phát đoạn phim (Liquid Glass Pill) */
 .video-toggle {
   position: absolute; right: 14px; bottom: 14px;
   appearance: none; cursor: pointer;
-  background: var(--inverse-bg); color: var(--inverse-fg);
-  border: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--inverse-bg) 82%, transparent);
+  color: var(--inverse-fg);
+  backdrop-filter: saturate(1.8) blur(14px);
+  -webkit-backdrop-filter: saturate(1.8) blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   font: inherit; font-size: 13px; font-weight: 500; padding: 8px 16px;
-  opacity: .72; transition: opacity .16s var(--ease), transform .1s ease-out;
+  opacity: .86; transition: opacity .2s var(--ease), transform .15s var(--ease-spring), box-shadow .2s var(--ease);
 }
-.video-toggle:hover { opacity: 1; }
-.video-toggle:active { transform: scale(.97); }
+.video-toggle:hover { opacity: 1; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), 0 0 14px var(--glow-primary); }
+.video-toggle:active { transform: scale(.96); }
 .video-wrap:focus-within .video-toggle { opacity: 1; }
-/* Trên màn cảm ứng nút phải đủ to cho ngón tay: đo trên iPhone SE bản trước là 60×37px.
-   Apple đòi tối thiểu 44×44. */
 @media (pointer: coarse) {
   .video-toggle {
     min-height: 44px; min-width: 44px;
     display: inline-flex; align-items: center; justify-content: center;
-    padding: 0 18px; font-size: 14px; opacity: .9;
+    padding: 0 18px; font-size: 14px; opacity: .94;
   }
 }
 .shot-hero { margin-top: clamp(56px, 8vw, 96px); }
@@ -367,129 +644,313 @@ h1 {
   padding: 16px 4px 2px;
   font-size: 13.5px; color: var(--muted); text-align: left;
 }
-/* Hero căn giữa, nên dòng chú thích dưới đoạn phim cũng phải căn giữa theo. */
 .shot-hero figcaption { text-align: center; }
 
 .section-flush .shot { margin-top: 0; }
 
+/* ── Gallery Tabs & Calc Tabs (Liquid Glass Pills) ──────── */
+
 .gallery-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
 .gallery-tabs button {
-  appearance: none; background: transparent; color: var(--muted);
-  border: 1px solid var(--line); border-radius: 999px;
+  appearance: none;
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--muted);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  box-shadow: var(--glass-shadow);
   font: inherit; font-size: 14px; font-weight: 500; padding: 8px 17px; cursor: pointer;
-  transition: background .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease);
+  transition:
+    background .2s var(--ease),
+    color .2s var(--ease),
+    border-color .2s var(--ease),
+    box-shadow .22s var(--ease),
+    transform .18s var(--ease-spring);
 }
-.gallery-tabs button:hover { color: var(--fg); border-color: var(--fg); }
-.gallery-tabs button[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.gallery-tabs button:hover {
+  color: var(--fg);
+  border-color: color-mix(in srgb, var(--fg) 35%, transparent);
+  transform: translateY(-1px);
+  box-shadow: var(--glass-shadow-hover);
+}
+.gallery-tabs button[aria-selected="true"] {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+  box-shadow: 0 6px 20px -4px var(--glow-primary), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
 
-/* ── Dải quy đổi ────────────────────────────────────────── */
+/* ── Dải quy đổi (Interactive Liquid Glass Calculator) ──── */
 
 .calc { max-width: 720px; margin: 0 0 64px; }
 
 .calc-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .calc-tabs button {
-  appearance: none; background: transparent; color: var(--muted);
-  border: 1px solid var(--line); border-radius: 999px;
+  appearance: none;
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--muted);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  box-shadow: var(--glass-shadow);
   font: inherit; font-size: 14.5px; font-weight: 500; padding: 9px 19px; cursor: pointer;
-  transition: background .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease);
+  transition:
+    background .2s var(--ease),
+    color .2s var(--ease),
+    border-color .2s var(--ease),
+    box-shadow .22s var(--ease),
+    transform .18s var(--ease-spring);
 }
-.calc-tabs button:hover { color: var(--fg); border-color: var(--fg); }
-.calc-tabs button.is-on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.calc-tabs button:hover {
+  color: var(--fg);
+  border-color: color-mix(in srgb, var(--fg) 35%, transparent);
+  transform: translateY(-1px);
+  box-shadow: var(--glass-shadow-hover);
+}
+.calc-tabs button.is-on {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+  box-shadow: 0 6px 20px -4px var(--glow-primary), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
 
 .rule {
+  position: relative;
   display: flex; align-items: stretch;
-  border: 1px solid var(--line); border-radius: var(--radius);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  background: var(--glass-bg-strong);
+  backdrop-filter: saturate(1.7) blur(18px);
+  -webkit-backdrop-filter: saturate(1.7) blur(18px);
+  box-shadow: var(--glass-shadow), 0 12px 32px -10px var(--glow-primary);
   overflow: hidden;
+  transition: box-shadow .3s var(--ease), border-color .3s var(--ease);
+}
+.rule:hover {
+  box-shadow: var(--glass-shadow-hover), 0 16px 40px -10px var(--glow-primary);
 }
 .rule-cell {
   flex: 1 1 0; min-width: 0;
   padding: 16px 20px;
   display: flex; flex-direction: column; gap: 4px;
+  position: relative;
 }
-.rule-cell.is-out { background: var(--surface); }
+.rule-cell.is-out {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--surface)), color-mix(in srgb, var(--accent-2) 10%, var(--surface)));
+  border-left: 1px solid var(--glass-border);
+}
 .rule-label {
   font-size: 11px; letter-spacing: .13em; text-transform: uppercase; color: var(--faint);
 }
-.rule-value { font-size: clamp(18px, 2.4vw, 24px); font-weight: 600; letter-spacing: -.02em; }
+.rule-value {
+  font-size: clamp(18px, 2.4vw, 24px);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  transition: transform .22s var(--ease-spring), color .2s var(--ease);
+}
+.rule-value.is-popping {
+  transform: scale(1.06);
+}
 .rule-arrow {
   align-self: center; color: var(--faint); font-size: 15px; padding: 0 4px;
+  transition: transform .25s var(--ease-spring), color .2s var(--ease);
+}
+.rule:hover .rule-arrow {
+  color: var(--fg);
+  transform: translateX(2px);
 }
 
 @media (max-width: 620px) {
   .rule { flex-direction: column; }
-  .rule-arrow { transform: rotate(90deg); padding: 2px 0; }
+  .rule-arrow, .rule:hover .rule-arrow { transform: rotate(90deg); padding: 2px 0; }
   .rule-cell { padding: 13px 18px; }
+  .rule-cell.is-out { border-left: 0; border-top: 1px solid var(--glass-border); }
 }
 
 .calc-note { font-size: 13.5px; color: var(--faint); margin: 14px 0 0; max-width: 58ch; }
 
-/* ── Ba bước ────────────────────────────────────────────── */
+/* ── Ba bước (Liquid Glass Step Cards) ──────────────────── */
 
 .steps {
-  display: grid; gap: 1px;
+  display: grid; gap: 16px;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  background: var(--line);
-  border: 1px solid var(--line);
+  background: transparent;
+  border: 0;
   border-radius: var(--radius);
-  overflow: hidden;
+  overflow: visible;
 }
-.steps article { background: var(--bg); padding: 28px 26px 30px; }
+.steps article {
+  position: relative;
+  background: var(--glass-bg-strong);
+  backdrop-filter: saturate(1.6) blur(18px);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  box-shadow: var(--glass-shadow);
+  padding: 28px 26px 30px;
+  overflow: hidden;
+  transition:
+    transform .3s var(--ease-spring),
+    box-shadow .3s var(--ease),
+    border-color .3s var(--ease);
+}
+.steps article::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 0%),
+    var(--spotlight-color),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity .35s var(--ease);
+  pointer-events: none;
+}
+.steps article:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--glass-border));
+  box-shadow: var(--glass-shadow-hover);
+}
+.steps article:hover::before { opacity: 1; }
+
 .step-num {
-  display: block; font-size: 12px; letter-spacing: .1em; color: var(--faint);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; letter-spacing: .1em;
+  color: var(--fg);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--glass-border));
+  box-shadow: 0 2px 10px -2px var(--glow-primary);
   margin-bottom: 14px; font-variant-numeric: tabular-nums;
 }
-.steps h3 { margin-bottom: 8px; }
-.steps p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.steps h3 { margin-bottom: 8px; position: relative; }
+.steps p { margin: 0; color: var(--muted); font-size: 14.5px; position: relative; }
 
-.gift {
+.gift, .install-note {
   margin: 28px 0 0; padding: 18px 22px;
-  border-left: 2px solid var(--fg);
+  border-left: 3px solid var(--fg);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--glass-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--glass-shadow);
   color: var(--muted); font-size: 14.5px; max-width: 68ch;
 }
-.gift strong { color: var(--fg); }
+.gift strong, .install-note strong { color: var(--fg); }
 
-/* ── Lưới thẻ ───────────────────────────────────────────── */
+/* ── Lưới thẻ (Interactive Spotlight Liquid Glass Grid) ─── */
 
 .grid {
-  display: grid; gap: 1px;
+  display: grid; gap: 16px;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  background: var(--line);
-  border: 1px solid var(--line);
+  background: transparent;
+  border: 0;
   border-radius: var(--radius);
-  overflow: hidden;
+  overflow: visible;
 }
-.card { background: var(--bg); padding: 30px 28px 32px; }
-.card h3 { margin-bottom: 10px; }
-.card p { margin: 0 0 10px; color: var(--muted); font-size: 14.5px; }
+.card {
+  position: relative;
+  background: var(--glass-bg-strong);
+  backdrop-filter: saturate(1.6) blur(18px);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  box-shadow: var(--glass-shadow);
+  padding: 30px 28px 32px;
+  overflow: hidden;
+  transition:
+    transform .3s var(--ease-spring),
+    box-shadow .3s var(--ease),
+    border-color .3s var(--ease);
+}
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    480px circle at var(--mx, 50%) var(--my, 0%),
+    var(--spotlight-color),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity .35s var(--ease);
+  pointer-events: none;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 15%; right: 15%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glass-highlight), transparent);
+  pointer-events: none;
+}
+.card:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--glass-border));
+  box-shadow: var(--glass-shadow-hover);
+}
+.card:hover::before { opacity: 1; }
+
+.card h3 { margin-bottom: 10px; position: relative; }
+.card p { margin: 0 0 10px; color: var(--muted); font-size: 14.5px; position: relative; }
 .card p:last-child { margin-bottom: 0; }
 .card strong { color: var(--fg); font-weight: 600; }
 .card-meta { color: var(--faint) !important; font-size: 13px !important; }
 
-/* ── Khối đảo màu ───────────────────────────────────────── */
+/* ── Khối đảo màu (Deep Obsidian Glow Section) ──────────── */
 
 .section-invert {
+  position: relative;
   max-width: none;
   background: var(--inverse-bg);
   color: var(--inverse-fg);
   padding: var(--gap-section) var(--pad);
   margin-top: var(--gap-section);
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 0 rgba(255, 255, 255, 0.08);
 }
-.section-invert > * { max-width: 1120px; margin-inline: auto; }
-.section-invert .kicker { color: var(--inverse-muted); }
+.section-invert::before {
+  content: "";
+  position: absolute;
+  top: -20%; right: 10%;
+  width: 520px; height: 520px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--glow-primary) 0%, var(--glow-secondary) 45%, transparent 72%);
+  filter: blur(80px);
+  opacity: 0.45;
+  pointer-events: none;
+}
+.section-invert > * { max-width: 1120px; margin-inline: auto; position: relative; }
+.section-invert .kicker {
+  color: var(--inverse-fg);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.15);
+  box-shadow: none;
+}
 .section-invert .section-lede { color: var(--inverse-muted); }
 .section-invert .section-lede strong { color: var(--inverse-fg); }
 
 .limits { list-style: none; margin: 0; padding: 0; max-width: 78ch; }
 .limits li {
-  padding: 17px 0 17px 30px;
+  padding: 17px 14px 17px 34px;
   border-top: 1px solid var(--inverse-line);
   color: var(--inverse-muted);
   font-size: 15px;
   position: relative;
+  border-radius: 8px;
+  transition: background .2s var(--ease), transform .2s var(--ease);
+}
+.limits li:hover {
+  background: rgba(128, 128, 140, 0.08);
+  transform: translateX(4px);
 }
 .limits li:last-child { border-bottom: 1px solid var(--inverse-line); }
 .limits li::before {
-  content: "—"; position: absolute; left: 0; top: 17px; color: var(--inverse-muted);
+  content: "—"; position: absolute; left: 8px; top: 17px; color: var(--inverse-muted);
 }
 .limits strong { color: var(--inverse-fg); font-weight: 600; }
 
@@ -506,33 +967,40 @@ h1 {
 .install li:last-child { border-left-color: transparent; padding-bottom: 0; }
 .install li::before {
   content: counter(s, decimal-leading-zero);
-  position: absolute; left: -15px; top: -2px;
-  width: 30px; height: 30px; border-radius: 50%;
-  background: var(--bg); border: 1px solid var(--line);
+  position: absolute; left: -16px; top: -2px;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), 0 0 14px -2px var(--glow-primary);
   display: grid; place-items: center;
-  font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+  font-size: 11.5px; font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums;
+  transition: transform .25s var(--ease-spring), box-shadow .25s var(--ease);
+}
+.install li:hover::before {
+  transform: scale(1.1);
+  box-shadow: 0 0 18px var(--glow-primary);
 }
 .install h3 { margin-bottom: 6px; }
 .install p { margin: 0; color: var(--muted); font-size: 14.5px; }
-.install em { font-style: normal; color: var(--fg); }
+.install em { font-style: normal; color: var(--fg); font-weight: 500; }
 .install code, .card code {
-  background: var(--surface); border: 1px solid var(--line);
+  background: var(--glass-bg-strong); border: 1px solid var(--glass-border);
   padding: 1px 6px; border-radius: 5px;
 }
-
-.install-note {
-  margin: 28px 0 0; padding: 18px 22px;
-  border-left: 2px solid var(--fg);
-  color: var(--muted); font-size: 14.5px; max-width: 68ch;
-}
-.install-note strong { color: var(--fg); }
 
 .source { margin-top: 52px; padding-top: 32px; border-top: 1px solid var(--line); max-width: 76ch; }
 .source h3 { margin-bottom: 14px; }
 .source p { color: var(--faint); font-size: 13.5px; margin: 12px 0 0; }
 .source pre {
   margin: 0; padding: 16px 20px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  box-shadow: var(--glass-shadow);
   overflow-x: auto; font-size: 13.5px; line-height: 1.8;
 }
 
@@ -545,12 +1013,17 @@ h1 {
 #wl-form input {
   flex: 1 1 240px; min-width: 0;
   padding: 14px 16px; border-radius: var(--radius);
-  /* --inverse-line quá mờ để làm viền ô nhập (1,15:1) — WCAG 1.4.11 đòi 3:1.
-     #8c8c8c là mức xám đạt cả hai chiều: 3,11:1 trên nền sáng của khối đảo màu,
-     5,85:1 trên nền tối. Một giá trị cố định thay vì token vì nó không đổi theo chủ đề. */
+  /* #8c8c8c đạt chuẩn tương phản WCAG 1.4.11 (3:1+) trên cả hai chiều */
   border: 1px solid #8c8c8c;
-  background: transparent; color: var(--inverse-fg);
+  background: rgba(128, 128, 140, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--inverse-fg);
   font: inherit; font-size: 15px;
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+#wl-form input:focus {
+  box-shadow: 0 0 0 4px var(--glow-primary);
 }
 #wl-form input::placeholder { color: var(--inverse-muted); }
 /* Bẫy bot: ẩn khỏi mắt người và khỏi trình đọc màn hình, nhưng bot vẫn điền. */
@@ -563,7 +1036,7 @@ h1 {
 
 /* ── Chân trang ─────────────────────────────────────────── */
 
-.footer {
+.footer, .foot {
   max-width: 1120px; margin: 0 auto;
   padding: 44px var(--pad) 64px;
   border-top: 1px solid var(--line);
@@ -588,18 +1061,33 @@ h1 {
 .foot-meta dd { margin: 0; font-size: 13.5px; color: var(--muted); }
 .foot-meta code { word-break: break-all; font-size: 11.5px; }
 
-/* ── Xuất hiện khi cuộn tới ─────────────────────────────── */
+/* ── Xuất hiện khi cuộn tới (Scroll Reveal Animations) ──── */
 
-.reveal { opacity: 0; transform: translateY(14px); }
+.reveal {
+  opacity: 0;
+  transform: translateY(20px) scale(0.985);
+  filter: blur(4px);
+}
 .reveal.is-in {
-  opacity: 1; transform: none;
-  transition: opacity .55s var(--ease), transform .55s var(--ease);
-}
-@media (prefers-reduced-motion: reduce) {
-  .reveal, .reveal.is-in { opacity: 1; transform: none; transition: none; }
+  opacity: 1;
+  transform: none;
+  filter: blur(0);
+  transition:
+    opacity .65s var(--ease-spring),
+    transform .65s var(--ease-spring),
+    filter .55s var(--ease);
 }
 
-/* ── Trang tài liệu (quyền riêng tư) ────────────────────── */
+/* Staggered children inside grids & steps when revealed */
+.steps.reveal.is-in article:nth-child(2),
+.grid.reveal.is-in .card:nth-child(2) { transition-delay: 60ms; }
+.steps.reveal.is-in article:nth-child(3),
+.grid.reveal.is-in .card:nth-child(3) { transition-delay: 120ms; }
+.grid.reveal.is-in .card:nth-child(4) { transition-delay: 160ms; }
+.grid.reveal.is-in .card:nth-child(5) { transition-delay: 200ms; }
+.grid.reveal.is-in .card:nth-child(6) { transition-delay: 240ms; }
+
+/* ── Trang tài liệu (quyền riêng tư, giá, kích hoạt, 404) ─ */
 
 .doc {
   max-width: 760px;
@@ -618,9 +1106,14 @@ h1 {
 
 .doc-lede {
   font-size: clamp(16px, 1.6vw, 18.5px);
-  color: var(--muted); margin: 0 0 8px;
+  color: var(--muted); margin: 0 0 16px;
   padding: 22px 26px;
-  border-left: 2px solid var(--fg);
+  border-left: 3px solid var(--fg);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--glass-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--glass-shadow);
   text-wrap: pretty;
 }
 
@@ -637,7 +1130,7 @@ h1 {
 .doc p strong, .doc li strong, .doc dd strong { color: var(--fg); font-weight: 600; }
 
 .doc code {
-  background: var(--surface); border: 1px solid var(--line);
+  background: var(--glass-bg-strong); border: 1px solid var(--glass-border);
   padding: 1px 6px; border-radius: 5px; word-break: break-word;
 }
 
@@ -650,15 +1143,32 @@ h1 {
   content: "—"; position: absolute; left: 0; color: var(--faint);
 }
 
-.doc-table { margin: 0 0 14px; display: grid; gap: 1px; background: var(--line);
-  border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-.doc-table > div { background: var(--bg); padding: 15px 20px; }
-.doc-table dt { font-size: 13.5px; margin-bottom: 4px; }
+.doc-table {
+  margin: 0 0 14px; display: grid; gap: 1px;
+  background: var(--glass-border);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  box-shadow: var(--glass-shadow);
+  overflow: hidden;
+}
+.doc-table > div {
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 15px 20px;
+}
+.doc-table dt { font-size: 13.5px; margin-bottom: 4px; font-weight: 600; color: var(--fg); }
 .doc-table dd { margin: 0; color: var(--muted); font-size: 14.5px; }
 
 .doc-note {
-  padding: 16px 20px; background: var(--surface);
-  border-radius: var(--radius); font-size: 14.5px; margin: 18px 0 0;
+  padding: 16px 20px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--radius);
+  font-size: 14.5px; margin: 18px 0 0;
 }
 
 .doc-rule { border: 0; border-top: 1px solid var(--line); margin: 72px 0 56px; }
@@ -669,77 +1179,85 @@ h1 {
 }
 .doc-en h3 { border: 0; padding: 0; }
 
-/* ── Trang giá ──────────────────────────────────────────── */
+/* ── Trang giá (Liquid Glass Price Card & Table) ────────── */
 
-.price-card{
-  display:flex; flex-wrap:wrap; gap:24px; align-items:center; justify-content:space-between;
-  border:1px solid var(--fg); border-radius:var(--radius);
-  padding:28px 30px; margin:0 0 14px;
+.price-card {
+  position: relative;
+  display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between;
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--glass-bg-strong);
+  backdrop-filter: saturate(1.8) blur(22px);
+  -webkit-backdrop-filter: saturate(1.8) blur(22px);
+  box-shadow:
+    var(--glass-shadow-hover),
+    0 20px 50px -12px var(--glow-primary);
+  padding: 28px 30px; margin: 0 0 14px;
+  overflow: hidden;
+  transition: transform .3s var(--ease-spring), box-shadow .3s var(--ease);
 }
-.price-name{margin:0; font-size:13px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint)}
-.price-amount{margin:8px 0 0; font-size:clamp(30px,4.4vw,42px); font-weight:700; letter-spacing:-.03em; color:var(--fg)}
-.price-note{margin:6px 0 0; font-size:14px; color:var(--muted)}
-.small-print{font-size:13px; color:var(--faint); margin:0 0 8px; line-height:1.75}
+.price-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    var(--glass-shadow-hover),
+    0 28px 64px -12px var(--glow-primary),
+    0 12px 32px -8px var(--glow-secondary);
+}
+.price-name { margin: 0; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
+.price-amount { margin: 8px 0 0; font-size: clamp(30px, 4.4vw, 42px); font-weight: 800; letter-spacing: -.03em; color: var(--fg); }
+.price-note { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.small-print { font-size: 13px; color: var(--faint); margin: 0 0 8px; line-height: 1.75; }
 
-/* Bảng so sánh dùng lại .plans của ứng dụng nhưng cỡ chữ của trang web. */
-.table-scroll{overflow-x:auto; margin:0 0 14px}
-.plans-web{width:100%; min-width:420px; border-collapse:collapse; border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; font-size:15px}
-.plans-web th,.plans-web td{padding:13px 18px; border-top:1px solid var(--line); text-align:left; font-weight:400; color:var(--muted)}
-.plans-web thead th{border-top:0; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--faint); font-weight:500}
-.plans-web tbody th{color:var(--fg); width:52%}
-.plans-web td{text-align:center; width:24%; font-variant-numeric:tabular-nums}
-.plans-web .yes{color:var(--fg); font-weight:600}
+/* Bảng so sánh */
+.table-scroll { overflow-x: auto; margin: 0 0 14px; }
+.plans-web {
+  width: 100%; min-width: 420px; border-collapse: collapse;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--glass-shadow);
+  overflow: hidden; font-size: 15px;
+}
+.plans-web th, .plans-web td { padding: 14px 18px; border-top: 1px solid var(--line); text-align: left; font-weight: 400; color: var(--muted); }
+.plans-web thead th { border-top: 0; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); font-weight: 600; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.plans-web tbody tr { transition: background .18s var(--ease); }
+.plans-web tbody tr:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.plans-web tbody th { color: var(--fg); width: 52%; font-weight: 500; }
+.plans-web td { text-align: center; width: 24%; font-variant-numeric: tabular-nums; }
+.plans-web .yes { color: var(--fg); font-weight: 700; }
 
-/* Trên điện thoại, min-width:420px đẩy cột Pro ra ngoài màn hình. Vẫn cuộn ngang được
-   nhưng không có dấu hiệu nào báo phải vuốt — mà đây đúng là trang so sánh Free/Pro,
-   giấu mất cột Pro là hỏng đúng việc trang này sinh ra để làm. Siết đệm và cỡ chữ
-   cho cả ba cột vừa màn hình thay vì bắt người dùng đoán. */
 @media (max-width: 560px) {
-  .plans-web{min-width:0; font-size:14px}
-  .plans-web th,.plans-web td{padding:11px 9px}
-  .plans-web thead th{font-size:10px; letter-spacing:.08em}
-  .plans-web tbody th{width:46%}
-  .plans-web td{width:27%}
+  .plans-web { min-width: 0; font-size: 14px; }
+  .plans-web th, .plans-web td { padding: 11px 9px; }
+  .plans-web thead th { font-size: 10px; letter-spacing: .08em; }
+  .plans-web tbody th { width: 46%; }
+  .plans-web td { width: 27%; }
 }
 
-/* Ảnh minh hoạ trong từng bước cài đặt. Viền mảnh để tách khỏi nền trắng của
-   chính ảnh chụp, bo góc nhẹ cho khớp với khung ảnh lớn ở trên. */
-.step-shot { margin: 14px 0 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+/* Ảnh minh hoạ trong từng bước cài đặt */
+.step-shot {
+  margin: 14px 0 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+  transition: transform .25s var(--ease-spring), box-shadow .25s var(--ease);
+}
+.step-shot:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--glass-shadow-hover);
+}
 .step-shot img { width: 100%; height: auto; display: block; filter: var(--shot-shade); }
 .step-shot.narrow { max-width: 320px; }
 
-/* ── Thiết lập trợ năng của hệ điều hành ─────────────────
-   Đặt ở CUỐI file có chủ đích: đây là lớp ghi đè, phải thắng mọi luật phía trên.
-   Lần đầu tôi để chúng ở giữa file và shorthand `border` của .btn phía dưới đã
-   ghi đè ngược lại, nên viền tương phản cao không có tác dụng. */
-
-/* §14 — xin bớt trong suốt thì thanh đầu trang thành nền đặc, bỏ hẳn blur.
-   Lớp kính chỉ là trang trí; chữ đọc được mới là điều kiện. */
-@media (prefers-reduced-transparency: reduce) {
-  .topbar { background: var(--bg); backdrop-filter: none; }
-}
-
-/* §14 — tương phản cao: nền gần như đặc và viền rõ ràng thay vì nét mảnh gợi ý. */
-@media (prefers-contrast: more) {
-  :root { --line: #8a8a8a; --line-soft: #9d9d9d; --muted: #3f3f3f; --faint: #5a5a5a; }
-  :root[data-theme="dark"], :root:not([data-theme="light"]) {
-    --line: #8a8a8a; --line-soft: #6e6e6e; --muted: #cfcfcf; --faint: #a8a8a8;
-  }
-  .topbar { background: var(--bg); backdrop-filter: none; }
-  .btn-ghost, .calc-tab, .gallery-tab, .plans-web { border-width: 2px; }
-  .dim { color: var(--muted); }
-}
-
 /* ── Trang kích hoạt ────────────────────────────────────── */
-/* Chỉ người vừa mua mới thấy trang này, nhưng đó là ấn tượng đầu tiên sau khi họ
-   trả tiền — nên nó vẫn phải gọn gàng như mọi trang khác. */
 
 .kh-actions { margin: 26px 0 14px; }
-
 .btn-small { padding: 10px 20px; font-size: 14px; }
 
-/* Mã bản quyền: chữ đều nhau để đọc và đối chiếu từng ký tự không bị nhầm.
-   Cho phép xuống dòng vì mã dài 36 ký tự, màn hình hẹp không đủ chỗ. */
 .key-row {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   margin: 14px 0 10px;
@@ -748,6 +1266,55 @@ h1 {
   font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
   font-size: 15px; letter-spacing: .02em;
   padding: 12px 16px; border-radius: 12px;
-  background: var(--surface); border: 1px solid var(--line); color: var(--fg);
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  color: var(--fg);
   overflow-wrap: anywhere;
+}
+
+/* ── Thiết lập trợ năng của hệ điều hành ─────────────────
+   Đặt ở CUỐI file có chủ đích: đây là lớp ghi đè, phải thắng mọi luật phía trên. */
+
+@media (prefers-reduced-motion: reduce) {
+  body::before, body::after, .hero::before, .eyebrow::after, .btn-primary::before {
+    animation: none !important;
+  }
+  .reveal, .reveal.is-in {
+    opacity: 1; transform: none; filter: none; transition: none;
+  }
+  .theme-track, .theme-knob, .btn, .card, .steps article, .shot, .gallery-tabs button, .calc-tabs button {
+    transition: none !important;
+  }
+  .theme-switch:active, .btn:active, .calc-tab:active, .gallery-tab:active,
+  .card:hover, .steps article:hover, .btn:hover {
+    transform: none !important;
+  }
+}
+
+/* §14 — xin bớt trong suốt thì thanh đầu trang và các tấm kính thành nền đặc, bỏ hẳn blur. */
+@media (prefers-reduced-transparency: reduce) {
+  .topbar, .shot, .card, .steps article, .rule, .btn-ghost, .kicker, .eyebrow, .doc-lede, .doc-note, .price-card, .plans-web {
+    background: var(--bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  body::before, body::after, .hero::before { display: none; }
+}
+
+/* §14 — tương phản cao: nền gần như đặc và viền rõ ràng thay vì nét mảnh gợi ý. */
+@media (prefers-contrast: more) {
+  :root { --line: #8a8a8a; --line-soft: #9d9d9d; --muted: #3f3f3f; --faint: #5a5a5a; --glass-border: #8a8a8a; }
+  :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --line: #8a8a8a; --line-soft: #6e6e6e; --muted: #cfcfcf; --faint: #a8a8a8; --glass-border: #8a8a8a;
+  }
+  .topbar, .shot, .card, .steps article, .rule, .btn-ghost, .kicker, .eyebrow, .doc-lede, .doc-note, .price-card, .plans-web {
+    background: var(--bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+  body::before, body::after, .hero::before, .shot::before, .card::before, .steps article::before { display: none; }
+  .btn-ghost, .calc-tab, .gallery-tab, .plans-web, .card, .steps article, .rule { border-width: 2px; border-color: var(--line); }
+  .dim { color: var(--muted); }
 }

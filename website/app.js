@@ -65,6 +65,13 @@
     rFocus.textContent = min + ' phút';
     rCredit.textContent = fmt(credit) + ' credit';
     rOut.textContent = fmt(credit) + ' phút';
+    [rFocus, rCredit, rOut].forEach(function (el) {
+      if (!el) return;
+      el.classList.remove('is-popping');
+      void el.offsetWidth;
+      el.classList.add('is-popping');
+      setTimeout(function () { el.classList.remove('is-popping'); }, 220);
+    });
   }
 
   $$('.calc-tabs button').forEach(function (b) {
@@ -351,6 +358,19 @@
       });
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
     targets.forEach(function (el) { io.observe(el); });
+  }
+
+  /* ── Hiệu ứng Spotlight theo chuột cho thẻ Liquid Glass ── */
+
+  var spotCards = $$('.card, .steps article, .price-card');
+  if (spotCards.length && (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    spotCards.forEach(function (card) {
+      card.addEventListener('pointermove', function (ev) {
+        var rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', (ev.clientX - rect.left) + 'px');
+        card.style.setProperty('--my', (ev.clientY - rect.top) + 'px');
+      });
+    });
   }
 
   function esc(s) {
