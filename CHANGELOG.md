@@ -1,5 +1,10 @@
 # Có gì mới
 
+## 0.8.6
+
+- **Chuyển đổi hệ thống bản quyền & thanh toán sang Polar.sh.** Nâng cấp toàn bộ luồng kích hoạt, kiểm tra định kỳ và gỡ mã bản quyền sang Polar Customer Portal License Keys API, hỗ trợ định dạng mã `BRAIN-...` (tối đa 3 thiết bị) cùng trang giá và liên kết thanh toán mới trên website.
+- **Đồng bộ phiên bản `0.8.6` toàn hệ thống.** Đồng bộ cùng phiên bản trên ứng dụng Windows (`.exe` + Microsoft Store `.appx`), tiện ích trình duyệt và website.
+
 ## 0.8.5
 
 - **Hệ thống chuyển động Apple Motion & Vật lý lò xo thực.** Toàn bộ thanh chuyển tab sử dụng bộ điều khiển vật lý lò xo Hooke (`SpringSegmentedController`), đồng hồ đếm ngược cuộn từng chữ số độc lập theo phong cách SwiftUI `.numericText()`, thông báo Dynamic Island Toast và hai popover *Khiên tập trung* · *Ngân hàng thời gian* bung mượt từ thanh công cụ.

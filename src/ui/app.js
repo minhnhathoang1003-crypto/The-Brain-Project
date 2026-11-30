@@ -891,7 +891,7 @@ function licenseView(){
     <p>${than}</p></div>
     ${canh}
     ${l.hasKey?`<p class="small-note key-line"><code>${esc(l.maskedKey)}</code></p>`:
-      `<form class="preset-add" data-form="licenseActivate"><input class="field" name="key" type="text" spellcheck="false" autocomplete="off" placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" aria-label="Mã bản quyền" required><button class="primary small">Kích hoạt</button></form>`}
+      `<form class="preset-add" data-form="licenseActivate"><input class="field" name="key" type="text" spellcheck="false" autocomplete="off" placeholder="BRAIN-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" aria-label="Mã bản quyền" required><button class="primary small">Kích hoạt</button></form>`}
     ${l.hasKey?`<p class="small-note quiet-row">Đổi sang máy khác?
       <button class="link" data-system="licenseRemove"
         data-ask="Gỡ mã bản quyền khỏi máy này?"

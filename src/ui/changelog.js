@@ -4,6 +4,10 @@
 // nếu hai nơi lệch nhau, nên không thể quên cập nhật chỗ này.
 // Chạy lại bằng: node scripts/changelog.cjs
 const CHANGELOG=[
+  {v:"0.8.6", items:[
+    "<b>Chuyển đổi hệ thống bản quyền &amp; thanh toán sang Polar.sh.</b> Nâng cấp toàn bộ luồng kích hoạt, kiểm tra định kỳ và gỡ mã bản quyền sang Polar Customer Portal License Keys API, hỗ trợ định dạng mã <code>BRAIN-...</code> (tối đa 3 thiết bị) cùng trang giá và liên kết thanh toán mới trên website.",
+    "<b>Đồng bộ phiên bản <code>0.8.6</code> toàn hệ thống.</b> Đồng bộ cùng phiên bản trên ứng dụng Windows (<code>.exe</code> + Microsoft Store <code>.appx</code>), tiện ích trình duyệt và website.",
+  ]},
   {v:"0.8.5", items:[
     "<b>Hệ thống chuyển động Apple Motion &amp; Vật lý lò xo thực.</b> Toàn bộ thanh chuyển tab sử dụng bộ điều khiển vật lý lò xo Hooke (<code>SpringSegmentedController</code>), đồng hồ đếm ngược cuộn từng chữ số độc lập theo phong cách SwiftUI <code>.numericText()</code>, thông báo Dynamic Island Toast và hai popover *Khiên tập trung* · *Ngân hàng thời gian* bung mượt từ thanh công cụ.",
     "<b>Biên đạo không gian khi tập trung &amp; Floating Stats Dock.</b> Khi bắt đầu phiên tập trung, các nút thiết lập phụ tự thu gọn để nhường trọn tâm điểm cho vòng đồng hồ; thanh Dock 7 ngày ở đáy màn hình hỗ trợ bấm mở rộng nhanh biểu đồ ngay tại chỗ.",

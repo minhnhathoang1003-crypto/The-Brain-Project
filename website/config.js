@@ -5,8 +5,8 @@ window.SITE_CONFIG = {
   // Link tải file cài đặt. Để trống thì nút Tải về biến thành nút cuộn xuống
   // phần hướng dẫn cài từ mã nguồn — trang không bao giờ có link chết.
   // Sau khi tạo GitHub Release, dán link dạng:
-  // https://github.com/<tên-bạn>/the-brain-project/releases/download/v0.8.5/The-Brain-Project-Setup-0.8.5.exe
-  downloadUrl: 'https://github.com/minhnhathoang1003-crypto/The-Brain-Project/releases/download/v0.8.5/The-Brain-Project-Setup-0.8.5.exe',
+  // https://github.com/<tên-bạn>/the-brain-project/releases/download/v0.8.6/The-Brain-Project-Setup-0.8.6.exe
+  downloadUrl: 'https://github.com/minhnhathoang1003-crypto/The-Brain-Project/releases/download/v0.8.6/The-Brain-Project-Setup-0.8.6.exe',
 
   // Endpoint nhận email danh sách chờ (Formspree, Getform, Basin...).
   // Để trống thì cả khối đăng ký email được ẩn đi.
@@ -14,9 +14,9 @@ window.SITE_CONFIG = {
   // Link có dạng: https://formspree.io/f/xxxxxxxx
   formEndpoint: 'https://formspree.io/f/mljeokde',
 
-  version: '0.8.5',
+  version: '0.8.6',
   fileSize: '107 MB',
-  sha256: 'C1309165C46605CB263567DABAF9C975F5CC60AFA9B90FADBDA6C153C9063D76',
+  sha256: 'F1051B672332549A9F2E317544F2E4F03689F71549D96C4B50127C1953D86988',
 
   // Link trang tiện ích trên Chrome Web Store. Để trống thì phần Cài đặt giữ nguyên
   // hướng dẫn nạp thủ công (Developer mode → Load unpacked); điền vào thì nó tự đổi
@@ -36,8 +36,8 @@ window.SITE_CONFIG = {
   //   có cả hai                      → hiện nút mua thật
   // Chỉ điền checkoutUrl khi đã thật sự bán được — và nhớ bật SELLING trong
   // src/license.cjs, nếu không thì web đòi tiền trong khi ứng dụng vẫn cho không.
-  price: '390.000₫',         // để trống thì trang không nói giá nào
+  price: '$15',              // để trống thì trang không nói giá nào
   priceNote: 'Trả một lần, dùng vĩnh viễn. Không thuê bao.',
-  checkoutUrl: 'https://the-brain-project.lemonsqueezy.com/checkout/buy/aeff41f6-c9bd-4e9a-8a3a-cfa80cabd592',
+  checkoutUrl: 'https://buy.polar.sh/polar_cl_Ss3XHTm27XVR78xa2ApQ3xA5sJJlbbZ1k45eV1s1pc0',
   refundDays: 30             // số ngày hoàn tiền vô điều kiện
 };
