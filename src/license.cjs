@@ -83,9 +83,9 @@ function normalizeKey(raw) {
 }
 
 // Chỉ kiểm hình dạng, không kiểm tính hợp lệ — điều đó chỉ máy chủ mới biết.
-// Polar phát key dạng <PREFIX>-8-4-4-4-12 (vd: BRAIN-XXXXXXXX-...) hoặc UUID thuần 8-4-4-4-12.
+// Polar phát key dạng <PREFIX>-8-4-4-4-12 (hoặc <PREFIX>--... nếu prefix có sẵn dấu '-') hoặc UUID thuần.
 function validFormat(raw) {
-  return /^([A-Z0-9]{1,16}-)?[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/.test(normalizeKey(raw));
+  return /^([A-Z0-9]{1,16}-+)?[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/.test(normalizeKey(raw));
 }
 
 // ─── Link kích hoạt ──────────────────────────────────────────────────────────
@@ -111,7 +111,7 @@ function keyFromArgv(argv) {
 // Chỉ để hiện lên màn hình: giữ phần đầu và khối cuối, giấu phần giữa.
 function maskKey(raw) {
   const k = normalizeKey(raw);
-  const parts = k.split('-');
+  const parts = k.split('-').filter(Boolean);
   if (parts.length === 6) return `${parts[0]}-${parts[1]}-••••-••••-••••-${parts[5]}`;
   if (parts.length === 5) return `${parts[0]}-••••-••••-••••-${parts[4]}`;
   return k.slice(0, 8) + '…';

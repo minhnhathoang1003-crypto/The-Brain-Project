@@ -78,11 +78,13 @@ test('BRAIN_TIER ép được cả hai bậc, giá trị rác bị bỏ qua', ()
   }
 });
 
-test('định dạng mã: nhận key Polar có prefix hoặc UUID thuần, bỏ khoảng trắng, không phân biệt hoa thường', () => {
+test('định dạng mã: nhận key Polar có prefix (1 hoặc 2 dấu gạch) hoặc UUID thuần, bỏ khoảng trắng, không phân biệt hoa thường', () => {
   assert.ok(L.validFormat(KEY));
+  assert.ok(L.validFormat('BRAIN--DBE7AFD4-D659-434F-9A82-A564DB3BC7BD'));
   assert.ok(L.validFormat(BARE_KEY));
   assert.ok(L.validFormat('  ' + KEY.toLowerCase() + '  '));
   assert.equal(L.normalizeKey(' brain-1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d '), KEY);
+  assert.match(L.maskKey('BRAIN--DBE7AFD4-D659-434F-9A82-A564DB3BC7BD'), /^BRAIN-DBE7AFD4-•+-•+-•+-A564DB3BC7BD$/);
   for (const xau of ['', 'abc', KEY.slice(0, -1), KEY + 'X', BARE_KEY.replace(/-/g, ''), 'BRAIN-ZZZZZZZZ-5E6F-7A8B-9C0D-1E2F3A4B5C6D', null, undefined, 42]) {
     assert.equal(L.validFormat(xau), false, `phải từ chối ${JSON.stringify(xau)}`);
   }

@@ -10,7 +10,7 @@
   var PROTOCOL = 'thebrainproject';
   // Cùng một hình dạng mà src/license.cjs chấp nhận. Lệch nhau thì trang web bảo
   // "xong rồi" trong khi phần mềm từ chối mã.
-  var HINH_DANG = /^([A-Z0-9]{1,16}-)?[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
+  var HINH_DANG = /^([A-Z0-9]{1,16}-+)?[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
 
   function docMa() {
     var raw;

@@ -1,5 +1,9 @@
 # Có gì mới
 
+## 0.8.7
+
+- **Sửa lỗi nhận diện mã bản quyền Polar (`BRAIN--...`).** Hỗ trợ cả mã có hai dấu gạch nối khi prefix trên Polar kết thúc bằng `-`, đồng thời đồng bộ phiên bản `0.8.7` trên toàn hệ thống.
+
 ## 0.8.6
 
 - **Chuyển đổi hệ thống bản quyền & thanh toán sang Polar.sh.** Nâng cấp toàn bộ luồng kích hoạt, kiểm tra định kỳ và gỡ mã bản quyền sang Polar Customer Portal License Keys API, hỗ trợ định dạng mã `BRAIN-...` (tối đa 3 thiết bị) cùng trang giá và liên kết thanh toán mới trên website.

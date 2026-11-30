@@ -4,6 +4,9 @@
 // nếu hai nơi lệch nhau, nên không thể quên cập nhật chỗ này.
 // Chạy lại bằng: node scripts/changelog.cjs
 const CHANGELOG=[
+  {v:"0.8.7", items:[
+    "<b>Sửa lỗi nhận diện mã bản quyền Polar (<code>BRAIN--...</code>).</b> Hỗ trợ cả mã có hai dấu gạch nối khi prefix trên Polar kết thúc bằng <code>-</code>, đồng thời đồng bộ phiên bản <code>0.8.7</code> trên toàn hệ thống.",
+  ]},
   {v:"0.8.6", items:[
     "<b>Chuyển đổi hệ thống bản quyền &amp; thanh toán sang Polar.sh.</b> Nâng cấp toàn bộ luồng kích hoạt, kiểm tra định kỳ và gỡ mã bản quyền sang Polar Customer Portal License Keys API, hỗ trợ định dạng mã <code>BRAIN-...</code> (tối đa 3 thiết bị) cùng trang giá và liên kết thanh toán mới trên website.",
     "<b>Đồng bộ phiên bản <code>0.8.6</code> toàn hệ thống.</b> Đồng bộ cùng phiên bản trên ứng dụng Windows (<code>.exe</code> + Microsoft Store <code>.appx</code>), tiện ích trình duyệt và website.",

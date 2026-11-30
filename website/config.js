@@ -5,8 +5,8 @@ window.SITE_CONFIG = {
   // Link tải file cài đặt. Để trống thì nút Tải về biến thành nút cuộn xuống
   // phần hướng dẫn cài từ mã nguồn — trang không bao giờ có link chết.
   // Sau khi tạo GitHub Release, dán link dạng:
-  // https://github.com/<tên-bạn>/the-brain-project/releases/download/v0.8.6/The-Brain-Project-Setup-0.8.6.exe
-  downloadUrl: 'https://github.com/minhnhathoang1003-crypto/The-Brain-Project/releases/download/v0.8.6/The-Brain-Project-Setup-0.8.6.exe',
+  // https://github.com/<tên-bạn>/the-brain-project/releases/download/v0.8.7/The-Brain-Project-Setup-0.8.7.exe
+  downloadUrl: 'https://github.com/minhnhathoang1003-crypto/The-Brain-Project/releases/download/v0.8.7/The-Brain-Project-Setup-0.8.7.exe',
 
   // Endpoint nhận email danh sách chờ (Formspree, Getform, Basin...).
   // Để trống thì cả khối đăng ký email được ẩn đi.
@@ -14,9 +14,9 @@ window.SITE_CONFIG = {
   // Link có dạng: https://formspree.io/f/xxxxxxxx
   formEndpoint: 'https://formspree.io/f/mljeokde',
 
-  version: '0.8.6',
+  version: '0.8.7',
   fileSize: '107 MB',
-  sha256: 'F1051B672332549A9F2E317544F2E4F03689F71549D96C4B50127C1953D86988',
+  sha256: 'D116B177059A70E04035BAD4865D4B371A8FD8E57236638CD5BCD2BAEEF323B5',
 
   // Link trang tiện ích trên Chrome Web Store. Để trống thì phần Cài đặt giữ nguyên
   // hướng dẫn nạp thủ công (Developer mode → Load unpacked); điền vào thì nó tự đổi
