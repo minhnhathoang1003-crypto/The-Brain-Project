@@ -1,94 +1,147 @@
 <!doctype html>
-<html lang="vi" class="dark">
+<html lang="vi">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>The Brain Project</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="bar apple-toolbar">
+  <!-- Dynamic Island-style Toast Feedback -->
+  <div id="toast" class="toast apple-toast" role="status" aria-live="polite">
+    <span id="toastDot" class="toast-dot" aria-hidden="true"></span>
+    <span id="toastText"></span>
+  </div>
+
+  <!-- ======================================================================
+       1. TOP WINDOW BAR (Unified Apple Motion Frosted Bar)
+       ====================================================================== -->
+  <header class="bar topbar">
     <div class="bar-left">
-      <button id="brand-home" class="brand-btn" data-nav="focus" title="The Brain Project">
+      <button id="brand-home" type="button" class="brand-btn" data-nav="focus" title="The Brain Project">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M10 4.2v11.6" />
-            <path d="M10 5.5C8.9 4.3 6.7 4.4 5.9 6c-1.4.4-2.1 2-1.4 3.4-.8 1.2-.4 3 .9 3.6.5 1.5 2.4 2.2 3.8 1.3.4-.2.6-.5.8-.8" />
-            <path d="M10 5.5c1.1-1.2 3.3-1.1 4.1.5 1.4.4 2.1 2 1.4 3.4.8 1.2.4 3-.9 3.6-.5 1.5-2.4 2.2-3.8 1.3-.4-.2-.6-.5-.8-.8" />
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4v16" />
+            <path d="M12 7c-2.8 0-5 2.1-5 5s2.2 5 5 5" />
+            <path d="M12 7c2.8 0 5 2.1 5 5s-2.2 5-5 5" />
           </svg>
         </span>
         <span class="brand-text">The Brain Project</span>
       </button>
 
-      <nav id="top-nav" class="segmented-control top-nav" aria-label="Điều hướng chính">
-        <div id="mainNavThumb" class="segmented-thumb"></div>
-        <button id="nav-focus" type="button" class="segmented-btn top-nav-btn is-active on" data-nav="focus">
+      <nav id="top-nav" class="seg-control top-nav" role="tablist" aria-label="Điều hướng chính">
+        <div id="navThumb" class="seg-thumb"></div>
+        <button id="nav-focus" type="button" role="tab" aria-selected="true" class="seg-btn top-nav-btn is-active on" data-nav="focus">
           Tập trung
         </button>
-        <button id="nav-analytics" type="button" class="segmented-btn top-nav-btn" data-nav="analytics" title="Thống kê (Ctrl+Shift+T)">
+        <button id="nav-analytics" type="button" role="tab" aria-selected="false" class="seg-btn top-nav-btn" data-nav="analytics" title="Thống kê (Ctrl+Shift+T)">
           Thống kê
         </button>
       </nav>
     </div>
 
     <div class="bar-right">
-      <button id="open-drawer-btn" type="button" class="apple-pill-btn status-pill-btn" title="Kiểm soát xao nhãng">
-        <span id="toolbarBlockDot" class="status-dot-red"></span>
-        <span id="status" class="chip tabular-nums" title=""></span>
-        <span id="toolbarBlockShort" class="status-short tabular-nums">Đang chặn <span id="toolbarBlockCount">0</span></span>
-      </button>
+      <!-- Morphing Pill 1: Blocked Websites & Apps (Khiên tập trung) -->
+      <div id="blockedAnchor" class="island-anchor">
+        <button id="open-drawer-btn" type="button" class="top-pill-btn status-pill-btn" aria-expanded="false" aria-controls="distractionDrawer" title="Khiên tập trung · Kiểm soát xao nhãng">
+          <span id="toolbarBlockDot" class="pulse-red-dot"></span>
+          <span id="status" class="chip tabular-nums" title=""></span>
+          <span id="toolbarBlockShort" class="status-short tabular-nums">Đang chặn <span id="toolbarBlockCount">0</span></span>
+        </button>
 
-      <div id="reward-tooltip-wrap" class="apple-tooltip-wrap">
-        <button id="top-credit-btn" type="button" class="apple-pill-btn credit-pill tabular-nums" aria-label="Phút thưởng khả dụng" title="Đổi phút thưởng mở tạm">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--accent-red)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M8.8 1.8L3.8 9h4.1l-.7 5.2L12.2 7H8.1l.7-5.2z" />
+        <!-- Dynamic Island Expanded Popover: Khiên tập trung -->
+        <aside id="distractionDrawer" class="island-popover blocker-popover" aria-label="Khiên tập trung"></aside>
+      </div>
+
+      <!-- Morphing Pill 2: Credit Balance (Ngân hàng thời gian) -->
+      <div id="creditAnchor" class="island-anchor">
+        <button id="top-credit-btn" type="button" class="top-pill-btn credit-pill tabular-nums" aria-expanded="false" aria-controls="creditPopover" aria-label="Phút thưởng khả dụng" title="Ngân hàng thời gian">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="var(--accent-red)" stroke="none" aria-hidden="true">
+            <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/>
           </svg>
-          <span id="top-credit-count" class="tabular-nums">0</span>
+          <span id="top-credit-count" class="tabular-nums font-semibold">0</span>
           <span class="credit-unit">phút</span>
         </button>
-        <div class="apple-tooltip-box" role="tooltip">
-          <div class="tooltip-title">Quy tắc 5:1</div>
-          <div class="tooltip-desc">Mỗi 5 phút tập trung đổi 1 phút mở khóa tạm các trang web hoặc ứng dụng đang chặn.</div>
+
+        <!-- Dynamic Island Expanded Popover: Credit Breakdown -->
+        <div id="creditPopover" class="island-popover credit-popover" role="dialog" aria-label="Ngân hàng thời gian">
+          <div class="island-stagger pop-head">
+            <div class="pop-head-left">
+              <div class="pop-icon-circle">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="var(--accent-red)" aria-hidden="true">
+                  <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/>
+                </svg>
+              </div>
+              <div>
+                <div class="pop-title">Ngân hàng thời gian</div>
+                <div class="pop-sub">1 credit = 1 phút giải trí</div>
+              </div>
+            </div>
+            <div id="creditPopoverVal" class="pop-val tabular-nums">0 phút</div>
+          </div>
+
+          <div class="island-stagger pop-rows">
+            <div class="pop-info-row">
+              <span>Quy đổi chuẩn</span>
+              <strong class="tabular-nums">5 phút tập trung = 1 credit</strong>
+            </div>
+            <div class="pop-info-row">
+              <span>Thưởng phiên hiện tại</span>
+              <strong id="creditPreviewReward" class="tabular-nums text-accent">+5 credit</strong>
+            </div>
+          </div>
+
+          <button type="button" id="open-redeem-sheet" class="island-stagger apple-press pop-cta-btn">
+            Đổi phút thưởng mở tạm
+          </button>
         </div>
       </div>
 
-      <button id="theme-toggle-btn" type="button" class="apple-pill-btn icon-circle theme-pill" title="Chuyển chế độ Sáng / Tối" aria-label="Chuyển chế độ Sáng / Tối">
-        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <circle cx="10" cy="10" r="7.25" stroke="currentColor" stroke-width="1.5" />
-          <path d="M10 2.75A7.25 7.25 0 0 1 10 17.25V2.75Z" fill="currentColor" />
+      <!-- Utility Icon 1: Theme Toggle (Half-Circle) -->
+      <button id="theme-toggle-btn" type="button" class="icon-circle-btn" title="Chuyển chế độ Sáng / Tối" aria-label="Chuyển chế độ Sáng / Tối">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M12 3.5a8.5 8.5 0 0 0 0 17V3.5z" fill="currentColor" stroke="none" />
         </svg>
       </button>
 
-      <button id="mini-toggle-btn" type="button" class="apple-pill-btn icon-circle icon-btn" data-system="miniToggle" aria-label="Thanh đồng hồ nổi" title="Thu gọn thành thanh đồng hồ nổi (Mini Bar)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <!-- Utility Icon 2: Mini Floating Bar -->
+      <button id="mini-toggle-btn" type="button" class="icon-circle-btn" data-system="miniToggle" aria-label="Thanh đồng hồ nổi" title="Thu gọn thành thanh đồng hồ nổi (Mini Bar)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="3" width="18" height="18" rx="3" />
           <rect x="11" y="6" width="7" height="4" rx="1" fill="currentColor" />
         </svg>
       </button>
 
-      <button id="open-setup" type="button" class="apple-pill-btn icon-circle icon-btn" aria-label="Cài đặt" title="Cài đặt (Ctrl+,)">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <!-- Utility Icon 3: Settings Dialog -->
+      <button id="open-setup" type="button" class="icon-circle-btn" aria-label="Cài đặt" title="Cài đặt (Ctrl+,)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>
       </button>
     </div>
   </header>
 
+  <!-- ======================================================================
+       2. MAIN STAGE (Persistent DOM for Zero-Thrash Smooth Motion)
+       ====================================================================== -->
   <div id="shell" class="app-shell">
-    <main id="main" class="main-stage"></main>
+    <main id="main" class="main-stage">
+      <!-- First-run Pairing Gate -->
+      <div id="gateStage" class="hidden"></div>
+
+      <!-- VIEW A: TẬP TRUNG (Mounted once after pairing and kept persistent) -->
+      <section id="focusView" class="view-panel stage-container hidden"></section>
+
+      <!-- VIEW B: THỐNG KÊ -->
+      <section id="statsStage" class="view-panel is-view-hidden"></section>
+    </main>
   </div>
-
-  <!-- Slide-over Drawer: Kiểm soát xao nhãng -->
-  <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
-  <aside id="distractionDrawer" class="drawer-panel" aria-labelledby="drawerTitle"></aside>
-
-  <!-- Apple HUD Toast -->
-  <div id="toast" class="toast apple-toast" role="status" aria-live="polite"></div>
 
   <dialog id="confirm">
     <h2 id="confirm-title"></h2>
     <div id="confirm-text" class="dialog-body-text"></div>
-    <div class="actions"><button id="confirm-no" class="ghost apple-pill-btn">Quay lại</button><button id="confirm-yes" class="primary apple-cta-primary">Xác nhận</button></div>
+    <div class="actions"><button id="confirm-no" class="ghost apple-press">Quay lại</button><button id="confirm-yes" class="primary apple-press">Xác nhận</button></div>
   </dialog>
 
   <dialog id="redeem-dialog">
@@ -101,8 +154,8 @@
     </div>
     <div id="redeem-body"></div>
     <div class="actions">
-      <button id="redeem-cancel" class="ghost apple-pill-btn">Huỷ</button>
-      <button id="redeem-submit" class="primary apple-cta-primary">Xác nhận mở tạm</button>
+      <button id="redeem-cancel" class="ghost apple-press">Huỷ</button>
+      <button id="redeem-submit" class="primary apple-press">Xác nhận mở tạm</button>
     </div>
   </dialog>
 
@@ -115,7 +168,7 @@
       <button id="setup-close" class="sheet-x" aria-label="Đóng">×</button>
     </div>
     <div id="setup-body"></div>
-    <div class="actions"><button id="setup-done" class="primary apple-cta-primary">Đóng</button></div>
+    <div class="actions"><button id="setup-done" class="primary apple-press">Đóng</button></div>
   </dialog>
 
   <script src="changelog.js"></script>

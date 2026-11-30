@@ -4,6 +4,12 @@
 // nếu hai nơi lệch nhau, nên không thể quên cập nhật chỗ này.
 // Chạy lại bằng: node scripts/changelog.cjs
 const CHANGELOG=[
+  {v:"0.8.5", items:[
+    "<b>Hệ thống chuyển động Apple Motion &amp; Vật lý lò xo thực.</b> Toàn bộ thanh chuyển tab sử dụng bộ điều khiển vật lý lò xo Hooke (<code>SpringSegmentedController</code>), đồng hồ đếm ngược cuộn từng chữ số độc lập theo phong cách SwiftUI <code>.numericText()</code>, thông báo Dynamic Island Toast và hai popover *Khiên tập trung* · *Ngân hàng thời gian* bung mượt từ thanh công cụ.",
+    "<b>Biên đạo không gian khi tập trung &amp; Floating Stats Dock.</b> Khi bắt đầu phiên tập trung, các nút thiết lập phụ tự thu gọn để nhường trọn tâm điểm cho vòng đồng hồ; thanh Dock 7 ngày ở đáy màn hình hỗ trợ bấm mở rộng nhanh biểu đồ ngay tại chỗ.",
+    "<b>Làm mới biểu đồ Nhịp tập trung tuần này.</b> Cột viên nang 7 ngày đồng nhất kích thước, căn thẳng hàng tuyệt đối với nhãn thứ, và hiển thị chi tiết từng ngày ở viên thuốc góc phải ngay khi rê chuột.",
+    "<b>Tối ưu sâu hiệu năng CPU/GPU.</b> Loại bỏ hoàn toàn IPC thừa khi rảnh rỗi (<code>~0% CPU</code>), giữ DOM cố định không vẽ lại mỗi nhịp đồng hồ, và tự động đóng băng chuyển động khi thu nhỏ xuống khay hệ thống.",
+  ]},
   {v:"0.8.4", items:[
     "<b>Giao diện Apple Minimalism (Đen · Trắng · Đỏ <code>#E2231A</code>).</b> Toàn bộ ứng dụng chuyển sang ngôn ngữ thiết kế tối giản chuẩn Apple với thanh công cụ kính mờ (Frosted Toolbar), nút chuyển tab Segmented Control có thanh trượt mượt, thẻ nổi Bento bo góc <code>18px</code>, và hệ phông chữ không chân đồng nhất với số đẳng rộng (<code>tabular-nums</code>).",
     "<b>Màn hình Tập trung tĩnh lặng &amp; Vòng đồng hồ Hero Ring 276px.</b> Danh sách chặn được tách khỏi màn hình chính để nhường toàn bộ không gian cho vòng đồng hồ đếm ngược ở trung tâm, bộ chọn thời lượng một tầng kèm thanh kéo tùy chỉnh đóng/mở mượt, và thẻ Dock 7 ngày ở đáy màn hình.",

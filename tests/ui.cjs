@@ -41,7 +41,7 @@ const { _electron:electron }=require('playwright');const fs=require('node:fs');c
     await page.locator('.setup-panel').getByRole('button',{name:'Tối',exact:true}).click();
     await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
     assert.equal((await page.evaluate(()=>window.brain.get())).theme,'dark');
-    await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(0, 0, 0)');
+    await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(10, 10, 10)');
     // Chụp ở tab có nội dung: tab Giao diện gần như trống nên làm ảnh minh hoạ thì yếu.
     await page.locator('[data-setup-tab="blocker"]').click();
     await page.screenshot({path:path.join(root,'test-results/dark.png'),fullPage:true});
@@ -50,7 +50,7 @@ const { _electron:electron }=require('playwright');const fs=require('node:fs');c
     await page.waitForFunction(()=>!document.documentElement.dataset.theme);
     await page.locator('.setup-panel').getByRole('button',{name:'Sáng',exact:true}).click();
     await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
-    await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(245, 245, 247)');
+    await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(247, 247, 248)');
 
     // Khung thời gian tùy chỉnh: bỏ một mốc, thêm một mốc, và màn hình chính đi theo.
     await page.locator('[data-setup-tab="session"]').click();

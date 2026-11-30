@@ -1,5 +1,12 @@
 # Có gì mới
 
+## 0.8.5
+
+- **Hệ thống chuyển động Apple Motion & Vật lý lò xo thực.** Toàn bộ thanh chuyển tab sử dụng bộ điều khiển vật lý lò xo Hooke (`SpringSegmentedController`), đồng hồ đếm ngược cuộn từng chữ số độc lập theo phong cách SwiftUI `.numericText()`, thông báo Dynamic Island Toast và hai popover *Khiên tập trung* · *Ngân hàng thời gian* bung mượt từ thanh công cụ.
+- **Biên đạo không gian khi tập trung & Floating Stats Dock.** Khi bắt đầu phiên tập trung, các nút thiết lập phụ tự thu gọn để nhường trọn tâm điểm cho vòng đồng hồ; thanh Dock 7 ngày ở đáy màn hình hỗ trợ bấm mở rộng nhanh biểu đồ ngay tại chỗ.
+- **Làm mới biểu đồ Nhịp tập trung tuần này.** Cột viên nang 7 ngày đồng nhất kích thước, căn thẳng hàng tuyệt đối với nhãn thứ, và hiển thị chi tiết từng ngày ở viên thuốc góc phải ngay khi rê chuột.
+- **Tối ưu sâu hiệu năng CPU/GPU.** Loại bỏ hoàn toàn IPC thừa khi rảnh rỗi (`~0% CPU`), giữ DOM cố định không vẽ lại mỗi nhịp đồng hồ, và tự động đóng băng chuyển động khi thu nhỏ xuống khay hệ thống.
+
 ## 0.8.4
 
 - **Giao diện Apple Minimalism (Đen · Trắng · Đỏ `#E2231A`).** Toàn bộ ứng dụng chuyển sang ngôn ngữ thiết kế tối giản chuẩn Apple với thanh công cụ kính mờ (Frosted Toolbar), nút chuyển tab Segmented Control có thanh trượt mượt, thẻ nổi Bento bo góc `18px`, và hệ phông chữ không chân đồng nhất với số đẳng rộng (`tabular-nums`).

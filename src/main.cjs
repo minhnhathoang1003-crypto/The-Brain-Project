@@ -96,7 +96,7 @@ app.whenReady().then(()=>{
     updater.start();
   }catch(e){ updater=null; }  // hỏng cập nhật không bao giờ được làm app không mở lên
 
-  const windowBackground=()=>nativeTheme.shouldUseDarkColors?'#09090b':'#fafafa';
+  const windowBackground=()=>nativeTheme.shouldUseDarkColors?'#0a0a0a':'#f7f7f8';
   const extensionConnected=()=>!!wss&&[...wss.clients].some(ws=>ws.authed&&ws.readyState===WebSocket.OPEN&&Date.now()-(ws.appliedAt||0)<5000);
   // Cảnh báo tự tắt khi người dùng đã xử lý: chặn hẳn trình duyệt đó, hoặc bảo bỏ qua.
   // Tính lại mỗi lần chụp thay vì giữ một cờ riêng, để không bao giờ có chuyện danh sách
@@ -128,16 +128,27 @@ app.whenReady().then(()=>{
       return extensionConnected()?{version:v,outdated:!v||cũHơn(v,MIN_EXTENSION),wanted:MIN_EXTENSION}:null;})(),bridgeError,platform:process.platform,version:app.getVersion(),update:updater?updater.snapshot():null,uncovered:uncoveredNow(),startup:khởiĐộngCùng(),packaged:app.isPackaged,extensionUrl:EXTENSION_URL}});
   let capNhatKhay=()=>{};
   let sendMini=()=>{};
-  let lastRulesKey='', lastRulesSentAt=0;
+  let lastRulesKey='', lastRulesSentAt=0, lastExtKey='', wasLive=false;
   const broadcast=(force=true)=>{
-    const snap=snapshot();
-    if(win&&!win.isDestroyed()&&(force||win.isVisible()))win.webContents.send('state',snap);
-    sendMini(snap);
+    const now=Date.now();
+    const extConn=extensionConnected();
+    const extVer=extConn?extensionVersion():null;
+    const unc=uncoveredNow();
+    const extKey=`${extConn?1:0}|${extVer||''}|${bridgeError||''}|${unc?unc.exe:''}`;
+    const isLive=!!engine.s.session||engine.s.grants.some(g=>g.until>now)||(!!engine.s.lockUntil&&engine.s.lockUntil>now);
+    const needUi=force||isLive||wasLive||extKey!==lastExtKey;
+    lastExtKey=extKey;
+    wasLive=isLive;
+
+    if(needUi){
+      const snap=snapshot();
+      if(win&&!win.isDestroyed()&&(force||(win.isVisible()&&!win.isMinimized())))win.webContents.send('state',snap);
+      sendMini(snap);
+    }
     capNhatKhay();
     if(wss){
       const rules=engine.rules();
       const rulesKey=JSON.stringify({...rules,now:0});
-      const now=Date.now();
       if(force||rulesKey!==lastRulesKey||now-lastRulesSentAt>=2500){
         lastRulesKey=rulesKey;
         lastRulesSentAt=now;
@@ -327,8 +338,8 @@ app.whenReady().then(()=>{
   // lại bằng HTML. Nút tự vẽ luôn sai một thứ gì đó: vùng snap khi kéo lên mép trên,
   // menu chuột phải của cửa sổ, hành vi ở chế độ tương phản cao, kích thước theo DPI.
   const titleBarOverlay=()=>({color:windowBackground(),
-    symbolColor:nativeTheme.shouldUseDarkColors?'#f4f4f5':'#09090b',height:56});
-  win=new BrowserWindow({width:450,height:680,minWidth:400,minHeight:560,show:false,icon:path.join(__dirname,'../assets/icon.png'),backgroundColor:windowBackground(),title:'The Brain Project',autoHideMenuBar:true,titleBarStyle:'hidden',titleBarOverlay:titleBarOverlay(),webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+    symbolColor:nativeTheme.shouldUseDarkColors?'#f5f5f7':'#141416',height:54});
+  win=new BrowserWindow({width:450,height:680,minWidth:400,minHeight:560,show:false,icon:path.join(__dirname,'../assets/icon.png'),backgroundColor:windowBackground(),title:'The Brain Project',autoHideMenuBar:true,titleBarStyle:'hidden',titleBarOverlay:titleBarOverlay(),webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:true}});
 
   // ── Mini Floating Bar (Trạng thái 0: siêu mảnh chỉ hiện đúng đồng hồ đếm ngược) ──
   const miniVisible=()=>!!mini&&!mini.isDestroyed()&&mini.isVisible();
