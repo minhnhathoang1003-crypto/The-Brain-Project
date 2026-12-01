@@ -21,7 +21,17 @@
   var label = $('#download-label');
   var meta = $('#download-meta');
 
-  if (CFG.downloadUrl) {
+  if (CFG.storeUrl) {
+    btn.href = CFG.storeUrl;
+    btn.removeAttribute('download');
+    btn.setAttribute('rel', 'noopener');
+    label.textContent = 'Tải từ Microsoft Store';
+    meta.innerHTML =
+      'Bản ' + esc(CFG.version || '') + ' · Cài đặt chính thức qua Microsoft Store, tự động cập nhật.' +
+      (CFG.downloadUrl
+        ? ' Hoặc <a href="' + esc(CFG.downloadUrl) + '" download>tải bản cài trực tiếp (.exe · ' + esc(CFG.fileSize || '') + ')</a>.'
+        : '');
+  } else if (CFG.downloadUrl) {
     btn.href = CFG.downloadUrl;
     btn.setAttribute('download', '');
     label.textContent = 'Tải về cho Windows';

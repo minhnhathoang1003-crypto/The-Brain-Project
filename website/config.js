@@ -2,6 +2,9 @@
    Sửa xong thì deploy lại — không phải đụng vào file nào khác. */
 
 window.SITE_CONFIG = {
+  // Link trang ứng dụng chính thức trên Microsoft Store (ưu tiên làm nút tải chính).
+  storeUrl: 'https://apps.microsoft.com/store/detail/9PFPF7ZSK4R3',
+
   // Link tải file cài đặt. Để trống thì nút Tải về biến thành nút cuộn xuống
   // phần hướng dẫn cài từ mã nguồn — trang không bao giờ có link chết.
   // Sau khi tạo GitHub Release, dán link dạng:
