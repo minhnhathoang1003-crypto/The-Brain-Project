@@ -44,7 +44,7 @@ Thời gian ước tính: **35–50 phút** nếu privacy page deploy trơn.
 ## Trước khi mở Developer Dashboard
 
 **1. Deploy lại website.**
-File mới `website/privacy.html` đã được tạo nhưng **chưa online**. Deploy Vercel, rồi mở `https://the-brain-project.vercel.app/privacy` trong tab ẩn danh và xác nhận nó tải được.
+File mới `website/privacy.html` đã được tạo nhưng **chưa online**. Deploy Vercel, rồi mở `https://the-human-os.vercel.app/privacy` trong tab ẩn danh và xác nhận nó tải được.
 → Không có bước này thì đơn bị từ chối ở vòng kiểm tra tự động. Đây là lý do từ chối phổ biến nhất.
 
 **2. Kiểm tra ZIP nạp sạch — 3 phút, đừng bỏ qua.**
@@ -83,7 +83,7 @@ Copy từ `02-NOI-DUNG-NIEM-YET-VI.md`:
 - Category: **Productivity**
 - Language: **Tiếng Việt**
 - Upload 5 screenshot + store icon từ `chrome-web-store/assets/`
-- Support URL: `https://the-brain-project.vercel.app`
+- Support URL: `https://the-human-os.vercel.app`
 - Support email: `minhnhat.hoang1003@gmail.com`
 
 **8. Thêm bản dịch English.** (khuyến nghị, không bắt buộc)
@@ -97,7 +97,7 @@ Copy từng ô từ `04-PRIVACY-VA-QUYEN.md`:
 - Remote code: **No** (mục B.5)
 - Data usage: **không tick ô nào** (mục C — đọc phần giải thích về "Web history" trước khi tick)
 - Tick cả **3 tuyên bố bắt buộc** (mục D)
-- Privacy policy URL: `https://the-brain-project.vercel.app/privacy`
+- Privacy policy URL: `https://the-human-os.vercel.app/privacy`
 - **Notes for reviewer** (mục F) — đừng để trống. Ô này giải thích WebSocket localhost và `<all_urls>` trước khi reviewer phải hỏi.
 
 **10. Distribution.**

@@ -31,7 +31,7 @@ Blocks distracting websites until you earn credits with focused work. Requires t
 ```
 ⚠ REQUIRES THE WINDOWS APP. This extension does not work on its own. It is the
 bridge between your browser and The Brain Project app running on Windows 10/11.
-Free download: https://the-brain-project.vercel.app
+Free download: https://the-human-os.vercel.app
 
 ──────────────────────────────────────
 
@@ -89,7 +89,7 @@ The extension reads tab URLs to compare them against your own blocklist, locally
 URLs are never written to disk, never sent to the app, never sent to anyone. Your
 browsing history is not collected.
 
-Privacy policy: https://the-brain-project.vercel.app/privacy
+Privacy policy: https://the-human-os.vercel.app/privacy
 
 ──────────────────────────────────────
 

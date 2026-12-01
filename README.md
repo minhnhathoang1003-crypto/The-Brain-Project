@@ -4,7 +4,7 @@ Một vòng lặp duy nhất: **tập trung để kiếm credit, đổi credit �
 
 Ứng dụng Windows chặn website, ứng dụng và game bạn tự đưa vào danh sách. Muốn mở lại thì phải tự kiếm thời gian: 5 phút tập trung đổi được 1 phút giải trí. Không có nút tắt, không có cách xin thêm.
 
-[**Tải về**](https://github.com/minhnhathoang1003-crypto/The-Brain-Project/releases/latest) · [Trang giới thiệu](https://the-brain-project.vercel.app) · [Có gì mới](CHANGELOG.md)
+[**Tải về**](https://github.com/minhnhathoang1003-crypto/The-Brain-Project/releases/latest) · [Trang giới thiệu](https://the-human-os.vercel.app) · [Có gì mới](CHANGELOG.md)
 
 ![Màn hình chính](website/images/main.webp)
 

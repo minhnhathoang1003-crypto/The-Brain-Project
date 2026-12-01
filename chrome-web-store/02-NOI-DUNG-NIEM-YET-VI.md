@@ -41,7 +41,7 @@ Chặn website gây nghiện. Muốn mở lại thì phải tập trung để ki
 ```
 ⚠ CẦN ỨNG DỤNG WINDOWS. Tiện ích này không hoạt động một mình. Nó là cầu nối giữa
 trình duyệt và ứng dụng The Brain Project chạy trên Windows 10/11. Tải miễn phí tại:
-https://the-brain-project.vercel.app
+https://the-human-os.vercel.app
 
 ──────────────────────────────────────
 
@@ -97,7 +97,7 @@ Tiện ích đọc URL của tab để so với danh sách chặn của bạn, n
 được ghi ra đĩa, không gửi cho ứng dụng, không gửi cho ai. Lịch sử duyệt web của
 bạn không được thu thập.
 
-Chính sách quyền riêng tư: https://the-brain-project.vercel.app/privacy
+Chính sách quyền riêng tư: https://the-human-os.vercel.app/privacy
 
 ──────────────────────────────────────
 

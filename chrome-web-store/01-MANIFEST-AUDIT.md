@@ -10,7 +10,7 @@
 | 2 | **`version` 0.5.1 → 0.6.0** | Khớp với app. CWS chỉ yêu cầu version tăng dần, nhưng lệch số giữa app và tiện ích sẽ gây rối khi hỗ trợ người dùng. |
 | 3 | **`description` viết lại** | Bản cũ ("Kết nối với The Brain Project trên Windows để chặn website...") mô tả *cơ chế nội bộ* chứ không mô tả *lợi ích cho người dùng*. CWS yêu cầu mô tả nói rõ tiện ích làm gì. Bản mới: 113/132 ký tự. |
 | 4 | **Thêm `short_name`** | "The Brain Project · Focus Bridge" dài 32 ký tự, bị cắt ở nhiều chỗ trong UI Chrome. `short_name` = "Focus Bridge". |
-| 5 | **Thêm `homepage_url`** | Trỏ về `https://the-brain-project.vercel.app/`. Không bắt buộc nhưng reviewer luôn tìm bằng chứng sản phẩm có thật — với một tiện ích phụ thuộc app desktop bên ngoài thì đây là điểm cộng đáng kể. |
+| 5 | **Thêm `homepage_url`** | Trỏ về `https://the-human-os.vercel.app/`. Không bắt buộc nhưng reviewer luôn tìm bằng chứng sản phẩm có thật — với một tiện ích phụ thuộc app desktop bên ngoài thì đây là điểm cộng đáng kể. |
 | 6 | **`web_accessible_resources` rút từ 4 file xuống 1** | Chỉ `blocked.html` cần lộ ra web (nó là đích của luật redirect DNR). `blocked.css`, `blocked.js`, `icon-128.png` là tài nguyên con của một trang extension — chúng nạp bình thường mà không cần WAR. Lộ thừa file = tăng bề mặt để website bất kỳ dò ra bạn đã cài tiện ích (extension fingerprinting), một thứ reviewer có để ý. |
 
 ## Kiểm tra đã chạy

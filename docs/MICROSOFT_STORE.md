@@ -79,8 +79,8 @@ Trong trang ứng dụng trên Partner Center, bấm **Start your submission** v
 #### 2. Properties (Thuộc tính & Chính sách riêng tư)
 - **Category:** `Productivity` (Năng suất).
 - **Privacy policy URL (Bắt buộc):**
-  `https://the-brain-project.vercel.app/quyen-rieng-tu` *(hoặc tên miền riêng của bạn sau khi trỏ về Vercel)*.
-- **Website:** `https://the-brain-project.vercel.app`
+  `https://the-human-os.vercel.app/quyen-rieng-tu` *(hoặc tên miền riêng của bạn sau khi trỏ về Vercel)*.
+- **Website:** `https://the-human-os.vercel.app`
 - **Support contact info:** `minhnhat.hoang1003@gmail.com`
 
 #### 3. Age ratings (Xếp hạng độ tuổi — IARC)

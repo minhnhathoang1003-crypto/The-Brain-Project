@@ -18,7 +18,7 @@ không lịch sử. Kiểm lại bằng `grep -n "fetch\|http" extension/*.js` t
 
 ## Chính sách quyền riêng tư
 
-<https://the-brain-project.vercel.app/quyen-rieng-tu>
+<https://the-human-os.vercel.app/quyen-rieng-tu>
 
 Có sẵn bản tiếng Anh ở nửa dưới trang, vì người duyệt của Google không đọc tiếng Việt.
 

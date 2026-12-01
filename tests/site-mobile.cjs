@@ -16,7 +16,7 @@ const SIZES=[
 const PAGES=['/','/gia','/quyen-rieng-tu'];
 (async()=>{
   const máyChủ=CỤC_BỘ?await serve(path.resolve(__dirname,'../website')):null;
-  const base=máyChủ?máyChủ.base:(process.env.BRAIN_SITE||'https://the-brain-project.vercel.app');
+  const base=máyChủ?máyChủ.base:(process.env.BRAIN_SITE||'https://the-human-os.vercel.app');
   console.log('Đang rà: '+base);
   let b; try{ b=await chromium.launch({channel:'chromium'}); }catch{ b=await chromium.launch({executablePath:EDGE}); }
   const out=path.resolve(__dirname,'../test-results');fs.mkdirSync(out,{recursive:true});

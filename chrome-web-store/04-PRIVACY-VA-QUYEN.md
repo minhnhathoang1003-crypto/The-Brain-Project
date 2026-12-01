@@ -171,7 +171,7 @@ Cả ba đều tick **Yes** — và cả ba đều đúng với sản phẩm nà
 # E. Privacy policy URL
 
 ```
-https://the-brain-project.vercel.app/privacy
+https://the-human-os.vercel.app/privacy
 ```
 
 Trang đã được tạo tại `website/privacy.html`. **Phải deploy lại website trước khi nộp** — CWS kiểm tra URL này có sống không, và link chết là bị từ chối ngay. `vercel.json` đã bật `cleanUrls`, nên `privacy.html` sẽ phục vụ tại `/privacy`.
@@ -195,7 +195,7 @@ unblocking. No packet from this extension ever reaches the internet. There is no
 backend service, no third-party endpoint, and no analytics anywhere in the code.
 
 To test: the extension is inert without the app. Install the desktop app from
-https://the-brain-project.vercel.app, open Settings, copy the 64-character pairing
+https://the-human-os.vercel.app, open Settings, copy the 64-character pairing
 code, and paste it into the extension popup. The extension will then block the
 domains configured in the app. Without pairing, the popup shows "Not paired" and no
 rules are registered. A test build and pairing code can be provided on request.

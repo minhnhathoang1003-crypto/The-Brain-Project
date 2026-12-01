@@ -9,7 +9,7 @@ const {createUpdater}=require('./updater.cjs');
 // trong website/config.js — đổi thì nhớ đổi cả hai.
 const EMAIL='minhnhat.hoang1003@gmail.com';
 const REPO='https://github.com/minhnhathoang1003-crypto/The-Brain-Project';
-const SITE='https://the-brain-project.vercel.app';
+const SITE='https://the-human-os.vercel.app';
 // Trang tiện ích trên Chrome Web Store. Để trống thì ứng dụng quay về hướng dẫn nạp thủ
 // công (Developer mode → Load unpacked) — không bao giờ hiện một link chết.
 // Dùng dạng chỉ có ID, không kèm slug tên: slug đổi theo tên tiện ích, còn ID thì không.

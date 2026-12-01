@@ -10,7 +10,7 @@
 const {chromium}=require('playwright');
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
 const EDGE=['C:','Program Files (x86)','Microsoft','Edge','Application','msedge.exe'].join(path.sep);
-const URL_=process.argv[2]||process.env.BRAIN_SITE||'https://the-brain-project.vercel.app';
+const URL_=process.argv[2]||process.env.BRAIN_SITE||'https://the-human-os.vercel.app';
 const NGƯỠNG_CLS=0.01;
 
 (async()=>{

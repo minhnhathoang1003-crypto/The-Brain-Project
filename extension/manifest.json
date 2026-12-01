@@ -4,7 +4,7 @@
   "short_name": "Focus Bridge",
   "version": "0.8.7",
   "description": "Chặn website gây nghiện theo danh sách bạn đặt trong ứng dụng The Brain Project trên Windows. Mở tạm bằng credit.",
-  "homepage_url": "https://the-brain-project.vercel.app/",
+  "homepage_url": "https://the-human-os.vercel.app/",
   "minimum_chrome_version": "120",
   "permissions": ["declarativeNetRequest", "storage", "alarms"],
   "host_permissions": ["<all_urls>"],
