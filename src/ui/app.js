@@ -334,10 +334,14 @@ function ask(title,text,callback){
   $('#confirm-yes').onclick=()=>{$('#confirm').close();callback();};
 }
 
-const APPLE_PHI_SVG=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M12 4v16" />
-  <path d="M12 7c-2.8 0-5 2.1-5 5s2.2 5 5 5" />
-  <path d="M12 7c2.8 0 5 2.1 5 5s-2.2 5-5 5" />
+const BRAIN_MARK_SVG=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M12 4.4v15.2" />
+  <path d="M12 5.2C11.2 3.6 8.8 3.2 7.5 4.8 5.4 5.1 4.2 7.2 5 9.3c-1.9.8-2.2 3.8-.2 5.3-.7 2.2.7 4.6 3 4.9 1.4 1.1 3.4.6 4.2-.7" />
+  <path d="M12 5.2c.8-1.6 3.2-2 4.5-.4 2.1.3 3.3 2.4 2.5 4.5 1.9.8 2.2 3.8.2 5.3.7 2.2-.7 4.6-3 4.9-1.4 1.1-3.4.6-4.2-.7" />
+  <path d="M5 9.3c1.6-.3 3 .4 3.6 1.5" />
+  <path d="M4.8 14.6c1.4.2 2.7 0 3.6-.6" />
+  <path d="M19 9.3c-1.6-.3-3 .4-3.6 1.5" />
+  <path d="M19.2 14.6c-1.4.2-2.7 0-3.6-.6" />
 </svg>`;
 
 function proValue(key){
@@ -730,7 +734,7 @@ function toggleDock(force=null){
 function gateView(){
   return `<div class="apple-card surface-card gate-wrap gate">
     <div class="gate-head">
-      <div class="brand-mark">${APPLE_PHI_SVG}</div>
+      <div class="brand-mark">${BRAIN_MARK_SVG}</div>
       <div><h1>Còn một bước nữa: bật bộ chặn</h1></div>
     </div>
     <p class="lead">The Brain Project chặn website bằng một tiện ích trình duyệt. Chưa gắn tiện ích thì credit không có tác dụng gì, nên hãy làm ${state.system.extensionUrl?'hai':'bốn'} bước này một lần duy nhất.</p>

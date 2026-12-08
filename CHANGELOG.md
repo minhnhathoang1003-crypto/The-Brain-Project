@@ -1,5 +1,9 @@
 # Có gì mới
 
+## 0.8.8
+
+- **Cập nhật biểu tượng bộ não trên thanh tiêu đề & màn hình ghép nối.** Thay ký hiệu tạm thời bằng vector bộ não hai bán cầu đối xứng chuẩn nhận diện thương hiệu, tự động thích ứng sắc nét theo chế độ Sáng và Tối.
+
 ## 0.8.7
 
 - **Sửa lỗi nhận diện mã bản quyền Polar (`BRAIN--...`).** Hỗ trợ cả mã có hai dấu gạch nối khi prefix trên Polar kết thúc bằng `-`, đồng thời đồng bộ phiên bản `0.8.7` trên toàn hệ thống.

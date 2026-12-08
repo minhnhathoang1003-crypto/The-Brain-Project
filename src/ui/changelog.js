@@ -4,6 +4,9 @@
 // nếu hai nơi lệch nhau, nên không thể quên cập nhật chỗ này.
 // Chạy lại bằng: node scripts/changelog.cjs
 const CHANGELOG=[
+  {v:"0.8.8", items:[
+    "<b>Cập nhật biểu tượng bộ não trên thanh tiêu đề &amp; màn hình ghép nối.</b> Thay ký hiệu tạm thời bằng vector bộ não hai bán cầu đối xứng chuẩn nhận diện thương hiệu, tự động thích ứng sắc nét theo chế độ Sáng và Tối.",
+  ]},
   {v:"0.8.7", items:[
     "<b>Sửa lỗi nhận diện mã bản quyền Polar (<code>BRAIN--...</code>).</b> Hỗ trợ cả mã có hai dấu gạch nối khi prefix trên Polar kết thúc bằng <code>-</code>, đồng thời đồng bộ phiên bản <code>0.8.7</code> trên toàn hệ thống.",
   ]},
