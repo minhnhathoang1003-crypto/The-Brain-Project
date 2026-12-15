@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
-const {tier,limits,activation,DIFFERENCES,ALWAYS_FREE} = require('./license.cjs');
+const {tier,limits,activation,DIFFERENCES,ALWAYS_FREE,plansFor} = require('./license.cjs');
+const {LANGUAGES, normalizeLang, t} = require('./i18n.js');
 const RATIO = 5;                    // 5 phút tập trung = 1 credit
 const PACKS = [1, 5, 10, 15, 30];   // các gói phút có thể đổi
 const VERSION = 8;
@@ -80,14 +81,17 @@ const validPresets = v => Array.isArray(v) && v.length>=1 && v.length<=MAX_PRESE
   && v.every(n=>Number.isInteger(n)&&n>=1&&n<=180) && new Set(v).size===v.length;
 
 function initial() {
-  return { version:VERSION, token:crypto.randomBytes(32).toString('hex'), idleSeconds:300, theme:'system',
+  return { version:VERSION, token:crypto.randomBytes(32).toString('hex'), idleSeconds:300, theme:'system', language:'vi',
     presets:[...DEFAULT_PRESETS], credits:0, paired:false, lockUntil:null,
     targets: DEFAULT_SITES.map(domain=>({id:domain,domain})),
     session:null, grants:[], lastSession:null, history:[blankDay()] };
 }
 
 function migrate(state, now=Date.now()) {
-  if(state.version===VERSION) return state;
+  if(state.version===VERSION) {
+    state.language = normalizeLang(state.language) || 'vi';
+    return state;
+  }
   let next;
   // Từ v3 trở đi mọi bản đều cùng một hình dạng, chỉ khác ở việc thiếu vài trường mới —
   // nên nhận cả dải chứ không liệt kê từng số. Liệt kê từng số chính là lý do người dùng
@@ -96,6 +100,7 @@ function migrate(state, now=Date.now()) {
   else if(Number.isInteger(state.version)&&state.version>=3&&state.version<VERSION) next=structuredClone(state);
   else throw new Error('Phiên bản dữ liệu không tương thích');
   if(!THEMES.includes(next.theme)) next.theme='system';
+  if(!LANGUAGES.includes(next.language)) next.language='vi';
   if(!CLOSE_ACTIONS.includes(next.closeAction)) delete next.closeAction;
   if(!validPresets(next.presets)) next.presets=[...DEFAULT_PRESETS];
   if(typeof next.lockUntil!=='number'||next.lockUntil<=now) next.lockUntil=null;
@@ -135,9 +140,14 @@ function fromLegacy(state, now) {
 }
 
 class Engine {
-  constructor(state=initial(), clock=()=>Date.now(), save=()=>{}) { this.s=state; this.clock=clock; this.save=save; this.lastTick=clock(); }
+  constructor(state=initial(), clock=()=>Date.now(), save=()=>{}) {
+    if(state && !LANGUAGES.includes(state.language)) state.language='vi';
+    this.s=state; this.clock=clock; this.save=save; this.lastTick=clock();
+  }
+  lang() { return this.s.language==='en' ? 'en' : 'vi'; }
+  tr(key, vars) { return t(this.lang(), key, vars); }
   commit() { this.save(this.s); return this.s; }
-  recover() { if(this.s.session) this.stop('Ứng dụng đã đóng hoặc khởi động lại'); this.lastTick=this.clock(); }
+  recover() { if(this.s.session) this.stop(this.tr('eng.recovered')); this.lastTick=this.clock(); }
   stop(reason) {
     if(!this.s.session) return;
     this.s.session=null; this.day().interrupted+=1;
@@ -174,7 +184,7 @@ class Engine {
       // là mất thời gian đã tích, hoặc tệ hơn, bị coi là gian lận.
       if(!s.session.lockedAt) {
         if(now>=s.session.armedUntil)
-          this.stop(`Chưa khoá màn hình trong ${Math.round(AWAY_ARM_MS/1000)} giây. Phiên ngoài máy tính giờ bằng thời gian máy bị khoá.`);
+          this.stop(this.tr('eng.awayNoLock',{sec:Math.round(AWAY_ARM_MS/1000)}));
       } else if(now-s.session.lockedAt>=s.session.durationMs) {
         s.session.elapsedMs=now-s.session.lockedAt;
         this.finish();
@@ -183,12 +193,12 @@ class Engine {
       }
     } else if(s.session) {
       // ── Phiên trên máy ─────────────────────────────────────────────────────
-      if(delta<0||delta>10000) this.stop('Máy ngủ hoặc đồng hồ hệ thống thay đổi');
+      if(delta<0||delta>10000) this.stop(this.tr('eng.sleepOrClock'));
       else if(idle>=s.idleSeconds) {
         // Chạm ngưỡng: đặt hạn chót rồi cảnh báo, đừng huỷ ngay. Người đang đọc một
         // bài dài trên màn hình vẫn đang tập trung thật.
         if(!s.session.warnUntil) { s.session.warnUntil=now+IDLE_GRACE_MS; this.commit(); }
-        else if(now>=s.session.warnUntil) this.stop('Máy không hoạt động quá ngưỡng đã đặt');
+        else if(now>=s.session.warnUntil) this.stop(this.tr('eng.idleExceeded'));
       } else {
         // Có thao tác trở lại: gỡ cảnh báo. Không cần người dùng bấm gì.
         if(s.session.warnUntil) { s.session.warnUntil=null; this.commit(); }
@@ -205,18 +215,18 @@ class Engine {
     const openFor=id=>open().find(g=>g.targetId===id);
     switch(type) {
       case 'start': {
-        requireThat(!s.session,'Bạn đang có một phiên tập trung.');
-        requireThat(!open().length,'Hãy kết thúc thời gian giải trí trước khi tập trung.');
+        requireThat(!s.session,this.tr('eng.alreadySession'));
+        requireThat(!open().length,this.tr('eng.endGrantFirst'));
         const minutes=Number(p.minutes);
-        requireThat(Number.isInteger(minutes)&&minutes>=1&&minutes<=180,'Thời lượng phải từ 1 đến 180 phút.');
+        requireThat(Number.isInteger(minutes)&&minutes>=1&&minutes<=180,this.tr('eng.badDuration'));
         const mode=p.mode===undefined?'onscreen':String(p.mode);
-        requireThat(SESSION_MODES.includes(mode),'Loại phiên không hợp lệ.');
+        requireThat(SESSION_MODES.includes(mode),this.tr('eng.badMode'));
         s.session={startedAt:now,durationMs:minutes*60000,elapsedMs:0,mode,warnUntil:null};
         // Phiên ngoài máy chưa tính giờ cho tới khi màn hình bị khoá.
         if(mode==='away'){ s.session.lockedAt=null; s.session.armedUntil=now+AWAY_ARM_MS; }
         this.lastTick=now; break;
       }
-      case 'cancel': requireThat(s.session,'Không có phiên nào đang chạy.'); this.stop('Bạn đã dừng phiên'); break;
+      case 'cancel': requireThat(s.session,this.tr('eng.noSession')); this.stop(this.tr('eng.userStopped')); break;
       // Hai lệnh dưới đây do main.cjs gọi khi Windows báo khoá/mở khoá màn hình.
       // KHÔNG lộ ra giao diện: người dùng không tự khai được trạng thái khoá.
       case 'screenLock': {
@@ -228,93 +238,94 @@ class Engine {
         if(!s.session.lockedAt) break;                       // chưa từng khoá, chưa tính gì
         s.session.elapsedMs=now-s.session.lockedAt;
         if(s.session.elapsedMs>=s.session.durationMs) this.finish();
-        else this.stop('Mở khoá máy trước khi hết giờ. Phiên ngoài máy chỉ tính khi màn hình còn khoá.');
+        else this.stop(this.tr('eng.earlyUnlock'));
         break;
       }
       case 'redeem': {
-        requireThat(!locked(),'Đang trong chế độ khóa. Không đổi được credit cho tới khi hết giờ khóa.');
-        requireThat(!s.session,'Không thể đổi credit trong phiên tập trung.');
-        requireThat(!openFor(p.id),'Mục này đang mở rồi. Hãy đợi hết giờ hoặc kết thúc sớm.');
-        const target=s.targets.find(t=>t.id===p.id); requireThat(target,'Không tìm thấy website trong danh sách.');
-        const minutes=Number(p.minutes); requireThat(PACKS.includes(minutes),'Gói thời gian không hợp lệ.');
-        requireThat(s.credits>=minutes,'Bạn chưa đủ credit. Hoàn thành một phiên tập trung để tích lũy.');
+        requireThat(!locked(),this.tr('eng.redeemLocked'));
+        requireThat(!s.session,this.tr('eng.redeemInSession'));
+        requireThat(!openFor(p.id),this.tr('eng.alreadyOpen'));
+        const target=s.targets.find(t=>t.id===p.id); requireThat(target,this.tr('eng.targetNotFound'));
+        const minutes=Number(p.minutes); requireThat(PACKS.includes(minutes),this.tr('eng.badPack'));
+        requireThat(s.credits>=minutes,this.tr('eng.notEnoughCredits'));
         s.credits=round(s.credits-minutes);
         s.grants.push({targetId:target.id,domain:target.domain||null,name:target.name||target.domain,until:now+minutes*60000,minutes}); break;
       }
       case 'endGrant': {
         const live=open();
-        requireThat(live.length,'Không có mục nào đang mở.');
+        requireThat(live.length,this.tr('eng.noOpenGrant'));
         if(p.id!==undefined){
-          requireThat(openFor(p.id),'Mục này không đang mở.');
+          requireThat(openFor(p.id),this.tr('eng.grantNotOpen'));
           s.grants=s.grants.filter(g=>g.targetId!==p.id);
         } else s.grants=[];
         break;
       }
       case 'appAdd': {
-        requireThat(limits().appBlocking,'Chặn ứng dụng thuộc bản Pro.');
-        requireThat(!s.session,'Không đổi danh sách chặn giữa phiên.');
+        requireThat(limits().appBlocking,this.tr('eng.appProOnly'));
+        requireThat(!s.session,this.tr('eng.noChangeInSession'));
         const exe=clean(p.exe,200).toLowerCase().replace(/\.exe$/,'');
-        requireThat(/^[a-z0-9][a-z0-9 ._-]{0,79}$/.test(exe),'Không nhận ra ứng dụng này.');
-        requireThat(!s.targets.some(t=>t.exe===exe),'Ứng dụng này đã có trong danh sách.');
-        requireThat(s.targets.length<limits().maxTargets,`Bản ${tier()==='free'?'Free':'hiện tại'} chặn tối đa ${limits().maxTargets} mục.`);
+        requireThat(/^[a-z0-9][a-z0-9 ._-]{0,79}$/.test(exe),this.tr('eng.badApp'));
+        requireThat(!s.targets.some(t=>t.exe===exe),this.tr('eng.dupApp'));
+        requireThat(s.targets.length<limits().maxTargets,this.tr('eng.maxItems',{tier:tier()==='free'?'Free':(this.lang()==='en'?'current':'hiện tại'),max:limits().maxTargets}));
         s.targets.push({id:'app:'+exe,exe,name:clean(p.name,80)||exe}); break;
       }
       case 'targetAdd': {
-        requireThat(!s.session,'Không đổi danh sách chặn giữa phiên.');
+        requireThat(!s.session,this.tr('eng.noChangeInSession'));
         const domain=hostOf(clean(p.domain,2048));
-        requireThat(/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain),'Không đọc được tên miền. Dán địa chỉ website, ví dụ reddit.com hoặc https://reddit.com/r/gì-đó.');
-        requireThat(!s.targets.some(t=>t.domain===domain),'Website này đã có trong danh sách.');
-        requireThat(s.targets.length<limits().maxTargets,`Bản ${tier()==='free'?'Free':'hiện tại'} chặn tối đa ${limits().maxTargets} website.`);
+        requireThat(/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain),this.tr('eng.badDomain'));
+        requireThat(!s.targets.some(t=>t.domain===domain),this.tr('eng.dupSite'));
+        requireThat(s.targets.length<limits().maxTargets,this.tr('eng.maxSites',{tier:tier()==='free'?'Free':(this.lang()==='en'?'current':'hiện tại'),max:limits().maxTargets}));
         s.targets.push({id:domain,domain}); break;
       }
       case 'targetDelete':
-        requireThat(!locked(),'Đang trong chế độ khóa. Không bỏ chặn được website nào cho tới khi hết giờ khóa.');
-        requireThat(!s.session,'Không đổi danh sách chặn giữa phiên.');
-        requireThat(!openFor(p.id),'Hãy kết thúc thời gian đang mở của mục này trước.');
+        requireThat(!locked(),this.tr('eng.deleteLocked'));
+        requireThat(!s.session,this.tr('eng.noChangeInSession'));
+        requireThat(!openFor(p.id),this.tr('eng.deleteOpen'));
         s.targets=s.targets.filter(t=>t.id!==p.id); break;
       case 'settings': {
         let changed=false;
-        if(p.theme!==undefined) { requireThat(THEMES.includes(p.theme),'Chủ đề không hợp lệ.'); s.theme=p.theme; changed=true; }
+        if(p.theme!==undefined) { requireThat(THEMES.includes(p.theme),this.tr('eng.badTheme')); s.theme=p.theme; changed=true; }
+        if(p.language!==undefined) { requireThat(LANGUAGES.includes(p.language),this.tr('eng.badLang')); s.language=p.language; changed=true; }
         if(p.presets!==undefined) {
           const presets=Array.isArray(p.presets)?p.presets.map(Number):null;
-          requireThat(Array.isArray(presets)&&presets.length>=1,'Cần giữ ít nhất một khung thời gian.');
-          requireThat(presets.length<=MAX_PRESETS,`Tối đa ${MAX_PRESETS} khung thời gian.`);
-          requireThat(presets.every(n=>Number.isInteger(n)&&n>=1&&n<=180),'Mỗi khung phải từ 1 đến 180 phút.');
-          requireThat(new Set(presets).size===presets.length,'Khung thời gian này đã có.');
+          requireThat(Array.isArray(presets)&&presets.length>=1,this.tr('eng.minPreset'));
+          requireThat(presets.length<=MAX_PRESETS,this.tr('eng.maxPreset',{max:MAX_PRESETS}));
+          requireThat(presets.every(n=>Number.isInteger(n)&&n>=1&&n<=180),this.tr('eng.badPresetRange'));
+          requireThat(new Set(presets).size===presets.length,this.tr('eng.dupPreset'));
           s.presets=[...presets].sort((a,b)=>a-b); changed=true;
         }
         if(p.closeAction!==undefined) {
-          requireThat(CLOSE_ACTIONS.includes(p.closeAction),'Lựa chọn không hợp lệ.');
+          requireThat(CLOSE_ACTIONS.includes(p.closeAction),this.tr('eng.badChoice'));
           s.closeAction=p.closeAction; changed=true;
         }
         if(p.idleSeconds!==undefined) {
-          requireThat(!s.session,'Hãy kết thúc phiên trước khi đổi ngưỡng.');
-          requireThat(IDLE_CHOICES.includes(Number(p.idleSeconds)),'Ngưỡng không hợp lệ.');
+          requireThat(!s.session,this.tr('eng.idleInSession'));
+          requireThat(IDLE_CHOICES.includes(Number(p.idleSeconds)),this.tr('eng.badIdle'));
           s.idleSeconds=Number(p.idleSeconds); changed=true;
         }
-        requireThat(changed,'Không có cài đặt nào để đổi.'); break;
+        requireThat(changed,this.tr('eng.noSettingsChange')); break;
       }
       case 'lock': {
-        requireThat(limits().lockedMode,'Chế độ khóa thuộc bản Pro.');
-        requireThat(!locked(),'Đang trong chế độ khóa rồi.');
-        requireThat(!open().length,'Hãy để hết thời gian đang mở trước khi bật chế độ khóa.');
+        requireThat(limits().lockedMode,this.tr('eng.lockProOnly'));
+        requireThat(!locked(),this.tr('eng.alreadyLocked'));
+        requireThat(!open().length,this.tr('eng.lockWhileOpen'));
         const minutes=Number(p.minutes);
-        requireThat(Number.isInteger(minutes)&&minutes>=1&&minutes<=MAX_LOCK_MINUTES,`Thời lượng khóa phải từ 1 đến ${MAX_LOCK_MINUTES} phút.`);
+        requireThat(Number.isInteger(minutes)&&minutes>=1&&minutes<=MAX_LOCK_MINUTES,this.tr('eng.badLockDuration',{max:MAX_LOCK_MINUTES}));
         s.lockUntil=now+minutes*60000; break;
       }
-      default: throw new Error('Thao tác không được hỗ trợ.');
+      default: throw new Error(this.tr('eng.unsupported'));
     }
     return this.commit();
   }
   snapshot() {
-    const s=this.s;
-    return { credits:s.credits, idleSeconds:s.idleSeconds, theme:s.theme, closeAction:s.closeAction||null, presets:[...s.presets], paired:!!s.paired, targets:structuredClone(s.targets),
+    const s=this.s, lang=this.lang();
+    return { credits:s.credits, idleSeconds:s.idleSeconds, theme:s.theme, language:lang, closeAction:s.closeAction||null, presets:[...s.presets], paired:!!s.paired, targets:structuredClone(s.targets),
       session:s.session?{...s.session}:null, grants:s.grants.filter(g=>g.until>this.clock()).map(g=>({...g})), lastSession:s.lastSession?{...s.lastSession}:null,
       todayMinutes:s.history[0]?.day===DAY()?s.history[0].minutes:0,
       history:s.history.slice(0,limits().historyDays).map(d=>({...d})), historyDays:limits().historyDays,
       packs:PACKS, ratio:RATIO, maxPresets:MAX_PRESETS,
       tier:tier(), maxTargets:limits().maxTargets, lockedMode:limits().lockedMode, appBlocking:limits().appBlocking,
-      license:activation(this.clock()), plans:{differences:DIFFERENCES,alwaysFree:ALWAYS_FREE},
+      license:activation(this.clock()), plans:plansFor(lang),
       lockUntil:s.lockUntil&&s.lockUntil>this.clock()?s.lockUntil:null, lockPacks:LOCK_PACKS, now:this.clock() };
   }
   // main.cjs hỏi câu này mỗi khi cửa sổ tiền cảnh đổi.
@@ -336,7 +347,7 @@ class Engine {
     // cần biết điều đó để nói lý do thay vì báo lỗi cụt ngủn.
     return { targets:this.s.targets.filter(isSite).map(t=>({id:t.id,domain:t.domain})),
       grants:lockUntil?[]:this.s.grants.filter(g=>g.until>now).map(g=>({targetId:g.targetId,until:g.until})),
-      lockUntil, now, credits:this.s.credits, packs:PACKS, session:!!this.s.session };
+      lockUntil, now, credits:this.s.credits, packs:PACKS, session:!!this.s.session, language:this.lang() };
   }
 }
-module.exports={Engine,initial,migrate,hostOf,DAY,RATIO,PACKS,THEMES,VERSION,MAX_PRESETS,WELCOME_CREDITS,LOCK_PACKS,MAX_LOCK_MINUTES,HISTORY_DAYS,IDLE_GRACE_MS,AWAY_ARM_MS,SESSION_MODES,CLOSE_ACTIONS};
+module.exports={Engine,initial,migrate,hostOf,DAY,RATIO,PACKS,THEMES,LANGUAGES,VERSION,MAX_PRESETS,WELCOME_CREDITS,LOCK_PACKS,MAX_LOCK_MINUTES,HISTORY_DAYS,IDLE_GRACE_MS,AWAY_ARM_MS,SESSION_MODES,CLOSE_ACTIONS};

@@ -128,7 +128,7 @@ test('graceDaysLeft đếm ngược đúng', () => {
 function gia(body, status = 200) {
   const calls = [];
   L.setTransport(async (url, init) => {
-    calls.push({ url, body: JSON.parse(init.body) });
+    calls.push({ url, headers: init.headers, body: JSON.parse(init.body) });
     return { status, json: async () => body };
   });
   return calls;
@@ -170,6 +170,7 @@ test('verify() kích hoạt được qua Polar API: chuẩn hóa mã, lưu activ
 
   assert.equal(calls.length, 1);
   assert.match(calls[0].url, /\/v1\/customer-portal\/license-keys\/activate$/);
+  assert.equal(calls[0].headers['Polar-Version'], '2026-10');
   assert.equal(calls[0].body.key, KEY);
   assert.equal(calls[0].body.organization_id, L.ORGANIZATION_ID);
   assert.deepEqual(Object.keys(calls[0].body).sort(), ['key', 'label', 'organization_id']);
@@ -227,6 +228,7 @@ test('revalidate() chỉ gọi mạng khi tới hạn hai tuần', async () => {
   assert.equal(r.record.checkedAt, now);
   assert.equal(calls.length, 1);
   assert.match(calls[0].url, /\/v1\/customer-portal\/license-keys\/validate$/);
+  assert.equal(calls[0].headers['Polar-Version'], '2026-10');
   assert.equal(calls[0].body.activation_id, 'act-abc-123');
 });
 
@@ -260,6 +262,7 @@ test('gỡ mã trả lại lượt kích hoạt cho máy chủ (hỗ trợ 204 N
   const r = await L.deactivate();
   assert.equal(r.freed, true);
   assert.match(calls[0].url, /\/v1\/customer-portal\/license-keys\/deactivate$/);
+  assert.equal(calls[0].headers['Polar-Version'], '2026-10');
   assert.equal(calls[0].body.activation_id, 'act-abc-123');
 });
 

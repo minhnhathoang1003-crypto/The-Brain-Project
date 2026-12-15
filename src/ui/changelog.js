@@ -4,6 +4,10 @@
 // nếu hai nơi lệch nhau, nên không thể quên cập nhật chỗ này.
 // Chạy lại bằng: node scripts/changelog.cjs
 const CHANGELOG=[
+  {v:"0.9.0", items:[
+    "<b>Hỗ trợ song ngữ Tiếng Việt &amp; English toàn diện.</b> Trình cài đặt <code>.exe</code> (NSIS) hiển thị hộp thoại chọn ngôn ngữ ngay khi cài và tự áp dụng khi mở ứng dụng lần đầu; bản Microsoft Store tự nhận diện ngôn ngữ Windows kèm nút chuyển nhanh <code>Tiếng Việt | English</code> ngay trên màn hình mở đầu và trong *Cài đặt → Giao diện*. Toàn bộ cửa sổ chính, Mini Bar, lớp phủ chặn ứng dụng, khay hệ thống, tiện ích trình duyệt Focus Bridge và website The Human OS đều đồng bộ ngôn ngữ tức thì.",
+    "<b>Ghim phiên bản Polar API (<code>Polar-Version: 2026-10</code>).</b> Gắn sẵn header <code>Polar-Version: 2026-10</code> trên toàn bộ yêu cầu kích hoạt, xác thực và gỡ mã bản quyền nhằm đảm bảo ổn định trước đợt nâng cấp Polar API tháng 01/2027.",
+  ]},
   {v:"0.8.8", items:[
     "<b>Cập nhật biểu tượng bộ não trên thanh tiêu đề &amp; màn hình ghép nối.</b> Thay ký hiệu tạm thời bằng vector bộ não hai bán cầu đối xứng chuẩn nhận diện thương hiệu, tự động thích ứng sắc nét theo chế độ Sáng và Tối.",
   ]},

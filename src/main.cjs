@@ -4,6 +4,7 @@ const {WebSocketServer,WebSocket}=require('ws'); const {Engine,initial,migrate,V
 const {ForegroundWatcher,listWindows,uncoveredBrowser}=require('./foreground.cjs');
 const license=require('./license.cjs');
 const {createUpdater}=require('./updater.cjs');
+const {normalizeLang,detectLocale,fmtNum:i18nFmtNum,t}=require('./i18n.js');
 // Kênh góp ý. App cố ý không thu thập gì, nên đây là đường duy nhất để người dùng
 // nói với tác giả rằng họ kẹt ở đâu. Website giữ bản sao của hai giá trị này
 // trong website/config.js — đổi thì nhớ đổi cả hai.
@@ -62,10 +63,25 @@ app.whenReady().then(()=>{
   function save(s){const temp=dataFile+'.tmp';fs.writeFileSync(temp,safeStorage.encryptString(JSON.stringify(s)));fs.renameSync(temp,dataFile);}
   let state=initial();
   const firstRun=!fs.existsSync(dataFile);
-  if(firstRun) state.credits=WELCOME_CREDITS;
+  if(firstRun){
+    state.credits=WELCOME_CREDITS;
+    state.language=normalizeLang(process.env.BRAIN_LANG)||(process.env.BRAIN_TEST_DIR?'vi':detectLocale(app.getLocale()));
+  }
   try {if(fs.existsSync(dataFile)){state=JSON.parse(safeStorage.decryptString(fs.readFileSync(dataFile)));if(state.version!==VERSION&&!fs.existsSync(dataFile+'.backup'))fs.copyFileSync(dataFile,dataFile+'.backup',fs.constants.COPYFILE_EXCL);}state=migrate(state);}
   catch(e){dialog.showErrorBox('Không đọc được dữ liệu',`Dữ liệu được giữ nguyên tại ${dataFile}.\n${e.message}`);app.quit();return;}
+  const installLangFile=path.join(app.getPath('userData'),'install-lang.txt');
+  try{
+    if(fs.existsSync(installLangFile)){
+      const picked=normalizeLang(fs.readFileSync(installLangFile,'utf8'));
+      fs.rmSync(installLangFile,{force:true});
+      if(picked)state.language=picked;
+    }
+  }catch{}
+  const envLang=normalizeLang(process.env.BRAIN_LANG);
+  if(envLang)state.language=envLang;
   engine=new Engine(state,()=>Date.now(),save);engine.recover();save(state);
+  const lang=()=>engine?engine.lang():'vi';
+  const tr=(k,v)=>t(lang(),k,v);
   nativeTheme.themeSource=engine.s.theme;
 
   // Bản quyền nằm ở file riêng, cố ý không nằm trong brain-data.enc: nút "Xóa toàn bộ
@@ -84,15 +100,13 @@ app.whenReady().then(()=>{
   catch{ license.load(null); }
   // Hai luật chặn cài đặt, quyết ở đây vì chỉ chỗ này nhìn thấy state của engine.
   function whyCannotInstall(){
-    if(engine.s.session)
-      return 'Đang chạy phiên tập trung. Cài bản mới phải đóng ứng dụng, và đóng giữa phiên là mất toàn bộ credit đang tích lũy.';
-    if(engine.s.lockUntil&&engine.s.lockUntil>Date.now())
-      return 'Đang trong chế độ khóa. Trong lúc ứng dụng tắt để cài, phần chặn ứng dụng Windows sẽ ngừng hoạt động — chặn website thì vẫn còn vì tiện ích tự giữ.';
+    if(engine.s.session) return tr('sys.whySession');
+    if(engine.s.lockUntil&&engine.s.lockUntil>Date.now()) return tr('sys.whyLock');
     return null;
   }
   try{
     const {autoUpdater}=require('electron-updater');
-    updater=createUpdater({app,autoUpdater,onChange:()=>broadcast(),canInstall:whyCannotInstall});
+    updater=createUpdater({app,autoUpdater,onChange:()=>broadcast(),canInstall:whyCannotInstall,getLang:lang});
     updater.start();
   }catch(e){ updater=null; }  // hỏng cập nhật không bao giờ được làm app không mở lên
 
@@ -160,7 +174,7 @@ app.whenReady().then(()=>{
 
   // Kiểm lại bản quyền với máy chủ hai tuần một lần. Chạy trễ và không chờ: khởi động
   // không bao giờ được phụ thuộc vào mạng. Không nối được thì bản ghi giữ nguyên.
-  setTimeout(()=>{license.revalidate().then(r=>{if(r&&r.changed&&r.record){saveLicense(r.record);broadcast();}}).catch(()=>{});},20000).unref?.();
+  setTimeout(()=>{license.revalidate(Date.now(),lang()).then(r=>{if(r&&r.changed&&r.record){saveLicense(r.record);broadcast();}}).catch(()=>{});},20000).unref?.();
 
   // Kích hoạt bằng link. Ba điều phải giữ:
   //   1. Bấm lại link cũ không được làm gì cả — khách hay bấm nhầm nút trong email.
@@ -172,10 +186,10 @@ app.whenReady().then(()=>{
     const noi=r=>{if(win&&!win.isDestroyed())win.webContents.send('activation',r);};
     const dang=license.stored();
     if(dang&&dang.key===key&&dang.status==='active')
-      return noi({ok:true,message:'Máy này đã kích hoạt bằng đúng mã đó rồi.'});
+      return noi({ok:true,message:tr('sys.alreadyActivated')});
     try{
       if(dang&&dang.key&&dang.key!==key&&dang.instanceId) await license.deactivate();
-      const r=await license.verify(key);
+      const r=await license.verify(key,Date.now(),lang());
       if(r.ok){saveLicense(r.record);broadcast();}
       noi(r.ok?{ok:true,message:r.message}:{ok:false,message:r.error});
     }catch(err){noi({ok:false,message:err.message});}
@@ -243,11 +257,11 @@ app.whenReady().then(()=>{
 
     const muc=[];
     for(const phut of engine.snapshot().packs.slice(0,3))
-      muc.push({label:`Mở ${phut} phút`,enabled:!khoa&&!engine.s.session&&!dangMo&&engine.s.credits>=phut,
+      muc.push({label:tr('ctx.openMin',{n:phut}),enabled:!khoa&&!engine.s.session&&!dangMo&&engine.s.credits>=phut,
         click:()=>chay('redeem',{id,minutes:phut})});
-    if(dangMo)muc.push({type:'separator'},{label:'Kết thúc lượt mở',click:()=>chay('endGrant',{id})});
+    if(dangMo)muc.push({type:'separator'},{label:tr('ctx.endGrant'),click:()=>chay('endGrant',{id})});
     muc.push({type:'separator'},
-      {label:`Bỏ chặn ${ten}`,enabled:!khoa,click:()=>chay('targetDelete',{id})});
+      {label:tr('ctx.unblock',{name:ten}),enabled:!khoa,click:()=>chay('targetDelete',{id})});
     Menu.buildFromTemplate(muc).popup({window:win});
   });
   ipcMain.handle('action',(e,type,p)=>{try{
@@ -258,7 +272,7 @@ app.whenReady().then(()=>{
         throw Error('Không được phép.');
     }else verify(e);
     if(type==='redeem'&&!extensionConnected()&&!String(p?.id||'').startsWith('app:'))
-      throw Error('Kết nối tiện ích trình duyệt trước khi đổi credit.');
+      throw Error(tr('sys.connectExtFirst'));
     engine.action(type,p);
     if(fromOverlay)hideOverlay();
     if(type==='settings'&&p.theme!==undefined){nativeTheme.themeSource=engine.s.theme;if(win&&!win.isDestroyed()){win.setBackgroundColor(windowBackground());try{win.setTitleBarOverlay(titleBarOverlay());}catch{}}}
@@ -266,43 +280,34 @@ app.whenReady().then(()=>{
   }catch(err){return {ok:false,error:err.message};}});
   ipcMain.handle('system',async(e,type,payload)=>{verify(e);
     if(type==='licenseActivate'){
-      const result=await license.verify(payload?.key);
+      const result=await license.verify(payload?.key,Date.now(),lang());
       if(!result.ok)throw Error(result.error);
       saveLicense(result.record);broadcast();
       return {ok:true,message:result.message};
     }
     if(type==='licenseRemove'){
-      // Trả lượt kích hoạt lại cho máy chủ TRƯỚC khi xóa bản ghi, vì sau khi xóa thì
-      // không còn instanceId để mà trả. Lỗi mạng không được chặn việc gỡ.
       let freed=false;try{freed=(await license.deactivate()).freed;}catch{}
       saveLicense(null);broadcast();
-      return {ok:true,message:freed?'Đã gỡ mã khỏi máy này và trả lại một lượt kích hoạt.':'Đã gỡ mã bản quyền khỏi máy này.'};
+      return {ok:true,message:tr(freed?'sys.licenseFreed':'sys.licenseRemoved')};
     }
-    if(type==='updateCheck'){if(!updater)throw Error('Không dùng được bộ cập nhật.');updater.check();return {ok:true,message:'Đang kiểm tra bản mới…'};}
-    if(type==='updateDownload'){if(!updater)throw Error('Không dùng được bộ cập nhật.');const r=updater.download();if(!r.ok)throw Error(r.error);return {ok:true,message:'Đang tải bản mới…'};}
-    if(type==='updateInstall'){if(!updater)throw Error('Không dùng được bộ cập nhật.');const r=updater.install();if(!r.ok)throw Error(r.error);return {ok:true,message:'Đang đóng ứng dụng để cài…'};}
+    if(type==='updateCheck'){if(!updater)throw Error(tr('sys.updateUnavailable'));updater.check();return {ok:true,message:tr('sys.updateChecking')};}
+    if(type==='updateDownload'){if(!updater)throw Error(tr('sys.updateUnavailable'));const r=updater.download();if(!r.ok)throw Error(r.error);return {ok:true,message:tr('sys.updateDownloading')};}
+    if(type==='updateInstall'){if(!updater)throw Error(tr('sys.updateUnavailable'));const r=updater.install();if(!r.ok)throw Error(r.error);return {ok:true,message:tr('sys.updateInstalling')};}
     if(type==='feedbackEmail'){
-      // Điền sẵn phiên bản và trạng thái kết nối để đỡ một vòng hỏi đi hỏi lại.
-      // Người dùng nhìn thấy toàn bộ nội dung trước khi bấm gửi — không có gì lén.
-      const than=[`Phiên bản: ${app.getVersion()}`,`Windows: ${process.getSystemVersion()}`,
-        `Tiện ích: ${extensionConnected()?'đã kết nối':'chưa kết nối'}`,'','Tôi muốn góp ý:',''].join('\r\n');
-      await shell.openExternal(`mailto:${EMAIL}?subject=${encodeURIComponent('Góp ý The Brain Project '+app.getVersion())}&body=${encodeURIComponent(than)}`);
-      return {ok:true,message:'Đang mở ứng dụng email của bạn…'};
+      const than=lang()==='en'
+        ? [`Version: ${app.getVersion()}`,`Windows: ${process.getSystemVersion()}`,`Extension: ${extensionConnected()?'connected':'disconnected'}`,'','Feedback:',''].join('\r\n')
+        : [`Phiên bản: ${app.getVersion()}`,`Windows: ${process.getSystemVersion()}`,`Tiện ích: ${extensionConnected()?'đã kết nối':'chưa kết nối'}`,'','Tôi muốn góp ý:',''].join('\r\n');
+      const subj=lang()==='en'?'The Brain Project Feedback ':'Góp ý The Brain Project ';
+      await shell.openExternal(`mailto:${EMAIL}?subject=${encodeURIComponent(subj+app.getVersion())}&body=${encodeURIComponent(than)}`);
+      return {ok:true,message:tr('sys.openingMail')};
     }
     if(type==='startup'){
-      // Lớp chặn ứng dụng và lớp phủ chỉ tồn tại khi ứng dụng đang chạy. Sau mỗi lần
-      // khởi động lại máy, nếu không có mục này thì chúng đơn giản là không bật.
-      // Mặc định TẮT, và bật lên là quyết định của người dùng — tự ý ghi vào mục khởi
-      // động của Windows là kiểu hành xử khiến người ta mất lòng tin vào phần mềm.
       const bật=!!payload?.on;
-      // Chạy từ mã nguồn thì process.execPath là electron.exe trong node_modules. Ghi cái
-      // đó vào mục khởi động của Windows là để lại một mục rác trỏ vào Electron trần, và
-      // nó sẽ còn đó sau khi thư mục dự án bị xoá. Chỉ bản đã cài mới được ghi.
-      if(!app.isPackaged) throw Error('Chỉ bản đã cài mới đặt được mục khởi động cùng Windows.');
+      if(!app.isPackaged) throw Error(tr('sys.startupPackagedOnly'));
       app.setLoginItemSettings({openAtLogin:bật,path:process.execPath,args:['--hidden']});
       refreshStartup();
       broadcast();
-      return {ok:true,message:bật?'Sẽ tự chạy cùng Windows, mở ra ở dạng thu nhỏ.':'Sẽ không tự chạy cùng Windows nữa.'};
+      return {ok:true,message:tr(bật?'sys.startupOn':'sys.startupOff')};
     }
     if(type==='dismissBrowserWarning'){
       if(uncovered)uncoveredBoQua.add(uncovered.exe);
@@ -320,14 +325,13 @@ app.whenReady().then(()=>{
     if(type==='openBuy'){await shell.openExternal(SITE+'/gia');return {ok:true};}
     if(type==='openPrivacy'){await shell.openExternal(SITE+'/quyen-rieng-tu');return {ok:true};}
     if(type==='feedbackIssues'){await shell.openExternal(REPO+'/issues/new');return {ok:true};}
-    if(type==='copyPairing'){clipboard.writeText(engine.s.token);return {ok:true,message:'Đã sao chép mã ghép nối.'};}
+    if(type==='copyPairing'){clipboard.writeText(engine.s.token);return {ok:true,message:tr('sys.copiedPair')};}
     if(type==='extensionFolder'){await shell.openPath(extensionFolder);return {ok:true};}
     if(type==='miniToggle'){toggleMini(true);return {ok:true};}
     if(type==='reset'){
-      // Nếu không chặn, xóa dữ liệu trở thành nút thoát chế độ khóa chỉ bằng một cú click.
       if(engine.s.lockUntil&&engine.s.lockUntil>Date.now())
-        throw Error('Đang trong chế độ khóa. Không xóa được dữ liệu cho tới khi hết giờ khóa.');
-      const result=await dialog.showMessageBox(win,{type:'warning',buttons:['Giữ dữ liệu','Xóa toàn bộ'],defaultId:0,cancelId:0,message:'Xóa credit, danh sách chặn và mã ghép nối?',detail:'Không thể hoàn tác. Tiện ích sẽ ngắt ghép nối và bỏ chặn; bạn cần ghép lại nếu muốn sử dụng tiếp.'});if(result.response===1){if(wss)for(const ws of wss.clients){if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({reset:true,targets:[],grants:[]}));ws.close();}engine.s=initial();save(engine.s);for(const suffix of ['.backup','.tmp'])fs.rmSync(dataFile+suffix,{force:true});broadcast();return {ok:true,message:'Đã xóa dữ liệu.'};}return {ok:true};}
+        throw Error(tr('reset.locked'));
+      const result=await dialog.showMessageBox(win,{type:'warning',buttons:[tr('reset.btnKeep'),tr('reset.btnDelete')],defaultId:0,cancelId:0,message:tr('reset.msg'),detail:tr('reset.detail')});if(result.response===1){const keepLang=lang();if(wss)for(const ws of wss.clients){if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({reset:true,targets:[],grants:[]}));ws.close();}engine.s=initial();engine.s.language=keepLang;save(engine.s);for(const suffix of ['.backup','.tmp'])fs.rmSync(dataFile+suffix,{force:true});broadcast();return {ok:true,message:tr('reset.done')};}return {ok:true};}
     throw Error('Thao tác không hợp lệ.');
   });
   // Thanh tiêu đề gộp vào nội dung. Trước 0.8.0 có HAI thanh chồng nhau: thanh của
@@ -379,7 +383,7 @@ app.whenReady().then(()=>{
 
   // ── Khay hệ thống (Trạng thái 0: chuột phải bật nhanh phiên 25p/50p) ────────
   const fmtMMSS=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return `${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;};
-  const fmtNum=n=>String(n).replace('.',',');
+  const fmtNum=n=>i18nFmtNum(lang(),n);
   function batNhanhTuKhay(minutes,mode='onscreen'){
     try{
       engine.action('start',{minutes,mode});
@@ -398,43 +402,42 @@ app.whenReady().then(()=>{
     const soMuc=engine.s.targets.length;
     const coGrant=engine.s.grants.some(g=>g.until>Date.now());
     const miniOn=miniVisible();
-    let con='', awayWait=false;
+    let con='', awayWait=false, awaySec=0;
     if(s){
       awayWait=s.mode==='away'&&!s.lockedAt;
-      con=awayWait
-        ? `${Math.max(0,Math.ceil((s.armedUntil-Date.now())/1000))} giây để khoá máy`
-        : fmtMMSS(s.durationMs-s.elapsedMs);
+      awaySec=awayWait?Math.max(0,Math.ceil((s.armedUntil-Date.now())/1000)):0;
+      con=awayWait?String(awaySec):fmtMMSS(s.durationMs-s.elapsedMs);
     }
-    const trayKey=`${s?(awayWait?'w':'s')+con:'i'}|${credits}|${soMuc}|${coGrant?1:0}|${miniOn?1:0}`;
+    const trayKey=`${lang()}|${s?(awayWait?'w':'s')+con:'i'}|${credits}|${soMuc}|${coGrant?1:0}|${miniOn?1:0}`;
     if(trayKey===lastTrayKey)return;
     lastTrayKey=trayKey;
     const muc=[];
     if(s){
-      tray.setToolTip(`The Brain Project — ${awayWait?'Chờ khoá máy (Win+L)':'Đang tập trung · còn '+con}`);
+      tray.setToolTip(awayWait?tr('tray.tooltipAway'):tr('tray.tooltipFocus',{time:con}));
       muc.push(
-        {label:awayWait?`● Chờ khoá màn hình (${con})`:`● Đang tập trung · còn ${con}`,enabled:false},
-        {label:'■ Dừng phiên tập trung',click:()=>{
+        {label:awayWait?tr('tray.awayWaiting',{sec:awaySec}):tr('tray.focusing',{time:con}),enabled:false},
+        {label:tr('tray.stopSession'),click:()=>{
           hien();
-          const chon=dialog.showMessageBoxSync(win,{type:'question',buttons:['Tiếp tục tập trung','Dừng và hủy phiên'],defaultId:0,cancelId:0,message:'Dừng phiên tập trung lúc này sẽ mất toàn bộ credit đang tích lũy.'});
+          const chon=dialog.showMessageBoxSync(win,{type:'question',buttons:[tr('tray.stopKeepBtn'),tr('tray.stopConfirmBtn')],defaultId:0,cancelId:0,message:tr('tray.stopConfirmMsg')});
           if(chon===1){engine.action('cancel');broadcast();}
         }}
       );
     } else {
-      tray.setToolTip(`The Brain Project — ${credits} credit · Đang chặn ${soMuc} mục`);
+      tray.setToolTip(tr('tray.tooltipIdle',{credits,n:soMuc}));
       muc.push(
-        {label:`⚡ Số dư: ${credits} credit · Đang chặn ${soMuc} mục`,enabled:false},
+        {label:tr('tray.balanceLine',{credits,n:soMuc}),enabled:false},
         {type:'separator'},
-        {label:'▶ Bắt đầu nhanh · 25 phút (+5 credit)',enabled:!coGrant,click:()=>batNhanhTuKhay(25,'onscreen')},
-        {label:'▶ Bắt đầu nhanh · 50 phút (+10 credit)',enabled:!coGrant,click:()=>batNhanhTuKhay(50,'onscreen')},
-        {label:'⏾ Phiên ngoài máy · 25 phút (Win+L)',enabled:!coGrant,click:()=>batNhanhTuKhay(25,'away')}
+        {label:tr('tray.quick25'),enabled:!coGrant,click:()=>batNhanhTuKhay(25,'onscreen')},
+        {label:tr('tray.quick50'),enabled:!coGrant,click:()=>batNhanhTuKhay(50,'onscreen')},
+        {label:tr('tray.away25'),enabled:!coGrant,click:()=>batNhanhTuKhay(25,'away')}
       );
     }
     muc.push(
       {type:'separator'},
-      {label:miniOn?'Ẩn thanh đồng hồ nổi (Mini Bar)':'◰ Thanh đồng hồ nổi (Mini Bar)',click:()=>toggleMini(false)},
-      {label:'Mở The Brain Project',click:hien},
+      {label:tr(miniOn?'tray.hideMini':'tray.showMini'),click:()=>toggleMini(false)},
+      {label:tr('tray.openApp'),click:hien},
       {type:'separator'},
-      {label:'Thoát',click:()=>{if(win&&!win.isDestroyed())win.close();else app.quit();}}
+      {label:tr('tray.quit'),click:()=>{if(win&&!win.isDestroyed())win.close();else app.quit();}}
     );
     try{tray.setContextMenu(Menu.buildFromTemplate(muc));}catch{}
   };
@@ -470,20 +473,18 @@ app.whenReady().then(()=>{
     // phiên vẫn chạy bình thường, không mất gì.
     const xuongKhay=()=>tray&&engine.s.closeAction==='tray';
     if(engine.s.session&&!quitting&&!xuongKhay()){
-      const choice=dialog.showMessageBoxSync(win,{type:'question',buttons:['Tiếp tục tập trung','Đóng và hủy phiên'],defaultId:0,cancelId:0,message:'Đóng ứng dụng sẽ hủy phiên và không cộng credit.'});
+      const choice=dialog.showMessageBoxSync(win,{type:'question',buttons:[tr('close.sessionKeep'),tr('close.sessionCancel')],defaultId:0,cancelId:0,message:tr('close.sessionMsg')});
       if(choice===0){e.preventDefault();return;}
-      engine.stop('Đóng ứng dụng');quitting=true;
+      engine.stop(tr('eng.appClosed'));quitting=true;
     }
     if(quitting||!tray)return;
 
-    // Bước 2: chưa từng chọn thì hỏi một lần, rồi nhớ. Không hỏi lại mỗi lần đóng —
-    // hỏi đi hỏi lại một câu người dùng đã trả lời là cách nhanh nhất để họ bực.
     if(!engine.s.closeAction){
       const chon=dialog.showMessageBoxSync(win,{type:'question',
-        buttons:['Thu nhỏ xuống khay','Thoát hẳn'],defaultId:0,cancelId:0,
-        title:'Khi bấm dấu X thì làm gì?',
-        message:'Bấm X thì thu nhỏ xuống khay hay thoát hẳn?',
-        detail:'Chặn ứng dụng và game chỉ hoạt động khi The Brain Project còn chạy. Thu nhỏ xuống khay thì nó vẫn chặn; thoát hẳn thì không.\n\nChặn website không bị ảnh hưởng — tiện ích trình duyệt tự giữ danh sách.\n\nĐổi lại bất cứ lúc nào trong ⚙ → Ứng dụng.'});
+        buttons:[tr('close.btnTray'),tr('close.btnQuit')],defaultId:0,cancelId:0,
+        title:tr('close.askTitle'),
+        message:tr('close.askMsg'),
+        detail:tr('close.askDetail')});
       engine.action('settings',{closeAction:chon===0?'tray':'quit'});
       broadcast();
     }
@@ -500,19 +501,15 @@ app.whenReady().then(()=>{
   // Đây là chỗ duy nhất trong ứng dụng biết Windows vừa khoá hay mở khoá. Engine
   // không tự đoán được, và người dùng thì không được phép tự khai.
   const ngoaiMay=()=>engine.s.session&&engine.s.session.mode==='away';
-  powerMonitor.on('suspend',()=>{if(!ngoaiMay())engine.stop('Máy chuyển sang chế độ ngủ');broadcast();});
+  powerMonitor.on('suspend',()=>{if(!ngoaiMay())engine.stop(tr('eng.systemSuspend'));broadcast();});
   powerMonitor.on('lock-screen',()=>{
-    if(ngoaiMay())engine.action('screenLock'); else engine.stop('Máy đã khóa màn hình');
+    if(ngoaiMay())engine.action('screenLock'); else engine.stop(tr('eng.screenLocked'));
     broadcast();
   });
   powerMonitor.on('unlock-screen',()=>{if(ngoaiMay())engine.action('screenUnlock');broadcast();});
-  // ── Chặn ứng dụng Windows ──────────────────────────────────────────────────
-  // Không giết tiến trình nào. Khi ứng dụng bị chặn lên tiền cảnh thì phủ một cửa sổ
-  // luôn-trên-cùng lên trên nó, đúng giao diện trang chặn website. Người dùng đổi credit
-  // để mở, hoặc chọn quay lại làm việc và cửa sổ kia bị thu nhỏ.
   function overlayState(target){
     return {target:target?{id:target.id,name:target.name}:null,credits:engine.s.credits,
-      packs:engine.snapshot().packs,lockUntil:engine.s.lockUntil||0,sessionActive:!!engine.s.session};
+      packs:engine.snapshot().packs,lockUntil:engine.s.lockUntil||0,sessionActive:!!engine.s.session,language:lang()};
   }
   function showOverlay(target){
     if(!overlay||overlay.isDestroyed()){
@@ -569,5 +566,5 @@ app.whenReady().then(()=>{
   },1000);
 });
 app.on('window-all-closed',()=>app.quit());
-app.on('before-quit',()=>{quitting=true;if(mini&&!mini.isDestroyed())mini.destroy();mini=null;tray?.destroy();tray=null;clearInterval(interval);watcher?.stop();if(engine)engine.stop('Ứng dụng đã thoát');if(wss)for(const ws of wss.clients)ws.close();server?.close();});
+app.on('before-quit',()=>{quitting=true;if(mini&&!mini.isDestroyed())mini.destroy();mini=null;tray?.destroy();tray=null;clearInterval(interval);watcher?.stop();if(engine)engine.stop(t(engine.lang(),'eng.appQuit'));if(wss)for(const ws of wss.clients)ws.close();server?.close();});
 }

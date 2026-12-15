@@ -17,6 +17,8 @@
 //
 // false → mọi người đều ở bậc 'pro', không ai bị khóa gì.
 // true  → không có bản quyền hợp lệ thì tụt xuống 'free'.
+const { t } = require('./i18n.js');
+
 const SELLING = true;
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -26,6 +28,8 @@ const SELLING = true;
 // là endpoint CÔNG KHAI — không cần API key, nên không có bí mật nào phải nhét
 // vào app.asar.
 const API = 'https://api.polar.sh/v1/customer-portal/license-keys';
+// Ghim phiên bản API Polar để không bị tự động nhảy sang bản phát hành mới gây vỡ tương thích.
+const API_VERSION = '2026-10';
 const TIMEOUT = 15000;
 
 // Mã tổ chức (Organization ID) trên Polar.sh, lấy từ Settings trong dashboard.
@@ -66,6 +70,24 @@ const ALWAYS_FREE = [
   'Tỉ lệ 5 phút = 1 credit, cố định',
   'Dữ liệu nằm trên máy bạn và được mã hóa',
 ];
+
+function plansFor(lang = 'vi') {
+  if (lang !== 'en') return { differences: DIFFERENCES, alwaysFree: ALWAYS_FREE };
+  return {
+    differences: [
+      { key: 'maxTargets',  label: t('en', 'plan.maxTargets'),  free: t('en', 'plan.maxTargetsFree', { n: PLANS.free.maxTargets }), pro: t('en', 'plan.maxTargetsPro', { n: PLANS.pro.maxTargets }) },
+      { key: 'appBlocking', label: t('en', 'plan.appBlocking'), free: false, pro: true },
+      { key: 'lockedMode',  label: t('en', 'plan.lockedMode'),  free: false, pro: true },
+      { key: 'historyDays', label: t('en', 'plan.historyDays'), free: t('en', 'plan.historyFree', { n: PLANS.free.historyDays }),   pro: t('en', 'plan.historyPro') },
+    ],
+    alwaysFree: [
+      'Full credit loop: focus → credits → temporary unlock',
+      'Website blocking via browser extension',
+      'Fixed 5 minutes = 1 credit rate',
+      'Local-first encrypted storage on your device',
+    ],
+  };
+}
 
 const DAY = 86400000;
 const RECHECK_DAYS = 14;   // khoảng cách giữa hai lần gọi validate
@@ -168,7 +190,11 @@ async function call(path, body) {
   try {
     res = await transport(`${API}/${path}`, {
       method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'Polar-Version': API_VERSION,
+      },
       body: JSON.stringify({ ...body, organization_id: ORGANIZATION_ID }),
       signal: AbortSignal.timeout(TIMEOUT),
     });
@@ -196,42 +222,36 @@ function extractErrorText(data) {
   return '';
 }
 
-function refusal(data, http) {
+function refusal(data, http, lang = 'vi') {
   const msg = extractErrorText(data);
   const raw = msg.toLowerCase();
-  if (raw.includes('limit') || raw.includes('maximum'))
-    return 'Mã này đã dùng hết lượt kích hoạt. Mỗi mã dùng được cho 3 máy. Bạn có thể tự gỡ máy cũ trong Polar Customer Portal hoặc nhắn cho tác giả.';
-  if (http === 404 || raw.includes('not found') || raw.includes('does not exist'))
-    return 'Không tìm thấy mã này. Kiểm tra lại xem đã dán đủ cả mã chưa (dạng BRAIN-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX).';
-  if (raw.includes('disabled') || raw.includes('revoked'))
-    return 'Mã này đã bị vô hiệu hóa hoặc thu hồi. Nếu bạn cho rằng đây là nhầm lẫn, nhắn cho tác giả kèm email bạn đã dùng để mua.';
-  if (raw.includes('expired'))
-    return 'Mã này đã hết hạn.';
-  return msg
-    ? `Máy chủ bản quyền từ chối mã này: ${msg}`
-    : 'Không kích hoạt được mã này.';
+  if (raw.includes('limit') || raw.includes('maximum')) return t(lang, 'lic.limit');
+  if (http === 404 || raw.includes('not found') || raw.includes('does not exist')) return t(lang, 'lic.notFound');
+  if (raw.includes('disabled') || raw.includes('revoked')) return t(lang, 'lic.disabled');
+  if (raw.includes('expired')) return t(lang, 'lic.expired');
+  return msg ? t(lang, 'lic.rejected', { msg }) : t(lang, 'lic.failed');
 }
 
-async function verify(key, now = Date.now()) {
+async function verify(key, now = Date.now(), lang = 'vi') {
   if (!validFormat(key))
-    return { ok: false, error: 'Mã bản quyền sai định dạng. Mã có dạng BRAIN-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX.' };
+    return { ok: false, error: t(lang, 'lic.badFormat') };
   const k = normalizeKey(key);
   const r = await call('activate', { key: k, label: instanceName() });
   if (!r.answered)
-    return { ok: false, error: 'Không nối được tới máy chủ bản quyền. Kiểm tra mạng rồi thử lại — mã của bạn vẫn còn nguyên.' };
+    return { ok: false, error: t(lang, 'lic.offline') };
   const d = r.data;
-  if (r.http >= 400 || !d.id) return { ok: false, error: refusal(d, r.http) };
+  if (r.http >= 400 || !d.id) return { ok: false, error: refusal(d, r.http, lang) };
   if (!ownedByUs(d))
-    return { ok: false, error: 'Mã này thuộc về một sản phẩm khác, không mở khóa được The Brain Project.' };
+    return { ok: false, error: t(lang, 'lic.wrongOrg') };
 
   const lk = d.license_key || {};
   const dung = Number(lk.usage), toi_da = Number(lk.limit_activations);
-  const con = Number.isFinite(dung) && Number.isFinite(toi_da) && toi_da > 0
-    ? ` Máy này là lượt ${dung} trên ${toi_da}.` : '';
+  const slot = Number.isFinite(dung) && Number.isFinite(toi_da) && toi_da > 0
+    ? t(lang, 'lic.slot', { used: dung, max: toi_da }) : '';
   return {
     ok: true, wired: true,
     record: { key: k, instanceId: d.id, status: 'active', checkedAt: now },
-    message: `Đã kích hoạt bản Pro.${con}`,
+    message: t(lang, 'lic.activated', { slot }),
   };
 }
 
@@ -241,7 +261,7 @@ function needsRecheck(r, now = Date.now()) {
 }
 
 // Kiểm lại định kỳ. Quy tắc số một: KHÔNG nối được thì không đụng gì vào bản ghi.
-async function revalidate(now = Date.now()) {
+async function revalidate(now = Date.now(), lang = 'vi') {
   const r = record;
   if (!needsRecheck(r, now)) return { changed: false, reason: 'chưa tới hạn' };
   const body = r.instanceId ? { key: r.key, activation_id: r.instanceId } : { key: r.key };
@@ -250,7 +270,7 @@ async function revalidate(now = Date.now()) {
   const d = res.data;
   if (res.http >= 200 && res.http < 300 && d.status === 'granted' && ownedByUs(d))
     return { changed: true, record: { ...r, status: 'active', checkedAt: now } };
-  return { changed: true, reason: refusal(d, res.http), record: { ...r, status: 'revoked', checkedAt: now } };
+  return { changed: true, reason: refusal(d, res.http, lang), record: { ...r, status: 'revoked', checkedAt: now } };
 }
 
 // Trả lại lượt kích hoạt cho máy chủ khi người dùng gỡ mã khỏi máy này.
@@ -262,8 +282,8 @@ async function deactivate() {
 }
 
 module.exports = {
-  PLANS, DIFFERENCES, ALWAYS_FREE, SELLING, RECHECK_DAYS, GRACE_DAYS,
-  ORGANIZATION_ID, API, PROTOCOL,
+  PLANS, DIFFERENCES, ALWAYS_FREE, plansFor, SELLING, RECHECK_DAYS, GRACE_DAYS,
+  ORGANIZATION_ID, API, API_VERSION, PROTOCOL,
   tier, limits, load, stored, activation,
   verify, revalidate, deactivate, needsRecheck, setTransport,
   normalizeKey, validFormat, maskKey, healthy, keyFromUrl, keyFromArgv,

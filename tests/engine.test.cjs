@@ -219,7 +219,7 @@ test('giá trị BRAIN_TIER lạ bị bỏ qua hoàn toàn, không nâng cũng k
     delete process.env.BRAIN_TIER;assert.equal(tier(),'free','không bản quyền thì là free');
   } finally { load(null); if(before===undefined)delete process.env.BRAIN_TIER; else process.env.BRAIN_TIER=before; }
 });
-test('removed feature endpoints cannot mutate state',()=>{const h=harness();for(const type of ['taskAdd','habitToggle','reflect','skipBreak','sleep','usage'])assert.throws(()=>h.e.action(type,{title:'x',id:'study'}),type);assert.deepEqual(Object.keys(h.e.s).sort(),['credits','grants','history','idleSeconds','lastSession','lockUntil','paired','presets','session','targets','theme','token','version']);});
+test('removed feature endpoints cannot mutate state',()=>{const h=harness();for(const type of ['taskAdd','habitToggle','reflect','skipBreak','sleep','usage'])assert.throws(()=>h.e.action(type,{title:'x',id:'study'}),type);assert.deepEqual(Object.keys(h.e.s).sort(),['credits','grants','history','idleSeconds','language','lastSession','lockUntil','paired','presets','session','targets','theme','token','version']);});
 
 test('v2 migration keeps the pairing token, balance and enabled sites only',()=>{
   const old={version:2,token:'a'.repeat(64),settings:{idleSeconds:600},tasks:[{id:'t',title:'Bỏ',done:false}],habits:[{id:'h',days:['2026-09-07']}],
@@ -422,7 +422,7 @@ test('bridge payload keeps the wire shape the extension expects',()=>{
   const r=h.e.rules();
   // Ghim đúng từng trường đi qua dây. credits/packs/session được thêm ở 0.7.5 để màn
   // hình chặn của tiện ích hiện được số dư và các nút đổi credit.
-  assert.deepEqual(Object.keys(r).sort(),['credits','grants','lockUntil','now','packs','session','targets']);
+  assert.deepEqual(Object.keys(r).sort(),['credits','grants','language','lockUntil','now','packs','session','targets']);
   assert.deepEqual(Object.keys(r.targets[0]).sort(),['domain','id']);
   assert.deepEqual(Object.keys(r.grants[0]).sort(),['targetId','until']);
   assert.equal(typeof r.credits,'number');

@@ -1744,7 +1744,9 @@ select.field{
 
 /* First-Run Pairing Gate */
 .gate-wrap{max-width:540px;margin:20px auto;padding:26px}
-.gate-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.gate-head{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.gate-head-title{flex:1;min-width:180px}
+.gate-lang{margin-left:auto;flex-shrink:0}
 .gate h1{font-size:19px;font-weight:700;letter-spacing:-0.02em;margin:0}
 .gate .lead{color:var(--ink-secondary);font-size:13.5px;line-height:1.6;margin:0 0 14px}
 .gate ol{list-style:none;padding:0;margin:14px 0;display:flex;flex-direction:column;gap:9px}

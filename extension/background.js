@@ -1,4 +1,6 @@
-let socket=null, ping=null, expiry=null, snapshot={targets:[],grants:[],lockUntil:null,credits:0,packs:[],session:false}, applyQueue=Promise.resolve(), lastKey='', lastIncomingKey='', connecting=false;
+const defaultLang=()=>chrome.i18n?.getUILanguage?.().toLowerCase().startsWith('vi')?'vi':'en';
+const extL=(vi,en)=>(snapshot.language||defaultLang())==='en'?en:vi;
+let socket=null, ping=null, expiry=null, snapshot={targets:[],grants:[],lockUntil:null,credits:0,packs:[],session:false,language:defaultLang()}, applyQueue=Promise.resolve(), lastKey='', lastIncomingKey='', connecting=false;
 // Màn hình chặn đổi credit ngay tại chỗ. Nó hỏi service worker, service worker hỏi
 // ứng dụng qua cầu nối, rồi trả lời ngược lại. reqId ghép câu hỏi với câu trả lời vì
 // một socket dùng chung cho mọi tab.
@@ -54,7 +56,7 @@ async function choMoKhoa(targetId,han=6000){
   }
   return false;
 }
-async function offline(){lastIncomingKey='';huyCho('Mất kết nối với ứng dụng The Brain Project. Hãy mở ứng dụng rồi thử lại.');snapshot.grants=[];snapshot.credits=0;clearInterval(ping);clearTimeout(expiry);await apply();armExpiry();await chrome.storage.local.set({connected:false});}
+async function offline(){lastIncomingKey='';huyCho(extL('Mất kết nối với ứng dụng The Brain Project. Hãy mở ứng dụng rồi thử lại.','Lost connection to The Brain Project app. Please reopen the app and try again.'));snapshot.grants=[];snapshot.credits=0;clearInterval(ping);clearTimeout(expiry);await apply();armExpiry();await chrome.storage.local.set({connected:false});}
 async function connect(){
   if(connecting||socket?.readyState===WebSocket.OPEN||socket?.readyState===WebSocket.CONNECTING)return;
   connecting=true;const {token}=await chrome.storage.local.get('token');
@@ -80,7 +82,7 @@ async function connect(){
       if(data.reset){if(locked(snapshot))return;lastIncomingKey='';snapshot={targets:[],grants:[],lockUntil:null};await chrome.storage.local.remove('token');await chrome.storage.local.set({targets:[],connected:false});await apply();ws.close();return;}
       if(!Array.isArray(data.targets)||!Array.isArray(data.grants))return;
       retryDelay=2000;
-      const nextSnap={targets:data.targets,grants:data.grants,lockUntil:data.lockUntil??null,credits:Number(data.credits)||0,packs:Array.isArray(data.packs)?data.packs:[],session:!!data.session};
+      const nextSnap={targets:data.targets,grants:data.grants,lockUntil:data.lockUntil??null,credits:Number(data.credits)||0,packs:Array.isArray(data.packs)?data.packs:[],session:!!data.session,language:data.language==='en'?'en':data.language==='vi'?'vi':snapshot.language||defaultLang()};
       const incomingKey=JSON.stringify(nextSnap);
       if(incomingKey===lastIncomingKey&&lastKey!==''){
         if(ws===socket&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({applied:true}));
@@ -88,7 +90,7 @@ async function connect(){
       }
       lastIncomingKey=incomingKey;
       snapshot=nextSnap;
-      await chrome.storage.local.set({targets:data.targets,lockUntil:snapshot.lockUntil,credits:snapshot.credits,packs:snapshot.packs,session:snapshot.session});
+      await chrome.storage.local.set({targets:data.targets,lockUntil:snapshot.lockUntil,credits:snapshot.credits,packs:snapshot.packs,session:snapshot.session,language:snapshot.language});
       const applied=await apply();
       if(ws===socket&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({applied}));
       armExpiry();}catch{ws.close();}};
@@ -106,7 +108,7 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     if(msg.type==='status'){
       // Service worker có thể vừa ngủ dậy, lúc đó snapshot trong bộ nhớ là rỗng.
       (async()=>{
-        const luu=await chrome.storage.local.get(['credits','packs','lockUntil','session','connected']);
+        const luu=await chrome.storage.local.get(['credits','packs','lockUntil','session','connected','language']);
         const now=Date.now();
         const khoa=snapshot.lockUntil??luu.lockUntil??null;
         reply({
@@ -116,19 +118,20 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
           session:snapshot.session??luu.session??false,
           connected:!!socket&&socket.readyState===WebSocket.OPEN,
           targets:snapshot.targets||[],
+          language:snapshot.language||luu.language||defaultLang(),
         });
       })();
       return true;
     }
     if(msg.type==='redeem'){
       if(!socket||socket.readyState!==WebSocket.OPEN){
-        reply({ok:false,error:'Chưa kết nối được với ứng dụng The Brain Project. Hãy mở ứng dụng rồi thử lại.'});
+        reply({ok:false,error:extL('Chưa kết nối được với ứng dụng The Brain Project. Hãy mở ứng dụng rồi thử lại.','Not connected to The Brain Project app. Please open the app and try again.')});
         return true;
       }
       const reqId=++reqSeq;
       cho.set(reqId,{reply,targetId:String(msg.targetId||'')});
       // Ứng dụng không trả lời trong 8 giây thì thôi, đừng để người dùng nhìn nút quay mãi.
-      setTimeout(()=>{if(cho.has(reqId)){cho.delete(reqId);reply({ok:false,error:'Ứng dụng không phản hồi. Hãy thử lại.'});}},8000);
+      setTimeout(()=>{if(cho.has(reqId)){cho.delete(reqId);reply({ok:false,error:extL('Ứng dụng không phản hồi. Hãy thử lại.','The app did not respond. Please try again.')});}},8000);
       socket.send(JSON.stringify({redeem:{targetId:String(msg.targetId||''),minutes:Number(msg.minutes),reqId}}));
       return true;
     }
@@ -136,13 +139,13 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   }
 
   if(msg.type==='pair'){
-    if(!/^[a-f0-9]{64}$/.test(msg.token||'')){reply({ok:false,error:'Mã ghép nối cần đủ 64 ký tự. Hãy sao chép lại từ ứng dụng.'});return;}
+    if(!/^[a-f0-9]{64}$/.test(msg.token||'')){reply({ok:false,error:extL('Mã ghép nối cần đủ 64 ký tự. Hãy sao chép lại từ ứng dụng.','Pairing code must be 64 hex characters. Please copy it from the app.')});return;}
     (async()=>{const old=socket;socket=null;old?.close();await offline();stopRetry();await chrome.storage.local.set({token:msg.token,error:null});await connect();reply({ok:true});})();return true;
   }
   if(msg.type==='disconnect'){
     if(locked(snapshot)){
       const phut=Math.ceil((snapshot.lockUntil-Date.now())/60000);
-      reply({ok:false,error:`Đang trong chế độ khóa. Không ngắt kết nối được trong ${phut} phút nữa.`});
+      reply({ok:false,error:extL(`Đang trong chế độ khóa. Không ngắt kết nối được trong ${phut} phút nữa.`,`Strict Lock Mode is active. Cannot disconnect for ${phut} more minutes.`)});
       return true;
     }
     (async()=>{const old=socket;socket=null;old?.close();stopRetry();clearInterval(ping);clearTimeout(expiry);snapshot={targets:[],grants:[],lockUntil:null};await chrome.storage.local.remove('token');await chrome.storage.local.set({targets:[],connected:false});await apply();reply({ok:true});})();return true;
@@ -151,4 +154,4 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
 chrome.alarms.onAlarm.addListener(alarm=>{if(alarm.name==='expiry'){apply();armExpiry();}else if(alarm.name==='reconnect')connect();});
 chrome.runtime.onInstalled.addListener(()=>chrome.alarms.create('reconnect',{periodInMinutes:.5}));
 chrome.runtime.onStartup.addListener(()=>chrome.alarms.create('reconnect',{periodInMinutes:.5}));
-(async()=>{const {targets=[],lockUntil=null,credits=0,packs=[],session=false}=await chrome.storage.local.get(['targets','lockUntil','credits','packs','session']);snapshot={targets,grants:[],lockUntil,credits,packs,session};await apply();armExpiry();await chrome.alarms.create('reconnect',{periodInMinutes:.5});connect();})();
+(async()=>{const {targets=[],lockUntil=null,credits=0,packs=[],session=false,language=defaultLang()}=await chrome.storage.local.get(['targets','lockUntil','credits','packs','session','language']);snapshot={targets,grants:[],lockUntil,credits,packs,session,language};await apply();armExpiry();await chrome.alarms.create('reconnect',{periodInMinutes:.5});connect();})();

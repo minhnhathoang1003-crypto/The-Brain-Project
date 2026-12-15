@@ -16,7 +16,8 @@
 const KIEM_TRA_SAU = 8000;        // chờ app ổn định rồi mới hỏi, đừng tranh khởi động
 const KIEM_TRA_LAI_MOI = 6 * 3600 * 1000;  // 6 tiếng một lần cho phiên chạy dài
 
-function createUpdater({ app, autoUpdater, onChange, canInstall, windowsStore = !!process.windowsStore }) {
+function createUpdater({ app, autoUpdater, onChange, canInstall, windowsStore = !!process.windowsStore, getLang = () => 'vi' }) {
+  const en = () => getLang() === 'en';
   // trạng thái: 'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'error'
   let state = { status: 'idle', version: null, percent: 0, error: null, supported: true, store: false };
 
@@ -27,11 +28,11 @@ function createUpdater({ app, autoUpdater, onChange, canInstall, windowsStore = 
   // cũng cấm bộ tự cập nhật tải file .exe ngoài). Chưa đóng gói (npm start) thì không có app-update.yml.
   if (windowsStore) {
     state = { status: 'idle', version: null, percent: 0, error: null, supported: false, store: true };
-    return { snapshot: () => ({ ...state }), check(){}, download(){}, install(){ return { ok:false, error:'Bản Microsoft Store tự động cập nhật qua Store.' }; }, start(){} };
+    return { snapshot: () => ({ ...state }), check(){}, download(){}, install(){ return { ok:false, error: en() ? 'Microsoft Store builds update automatically via the Store.' : 'Bản Microsoft Store tự động cập nhật qua Store.' }; }, start(){} };
   }
   if (!app.isPackaged) {
     state = { status: 'idle', version: null, percent: 0, error: null, supported: false };
-    return { snapshot: () => ({ ...state }), check(){}, download(){}, install(){ return { ok:false, error:'Chỉ cập nhật được ở bản đã cài đặt.' }; }, start(){} };
+    return { snapshot: () => ({ ...state }), check(){}, download(){}, install(){ return { ok:false, error: en() ? 'Updates are only available in installed builds.' : 'Chỉ cập nhật được ở bản đã cài đặt.' }; }, start(){} };
   }
 
   autoUpdater.autoDownload = false;          // luật 1
@@ -55,13 +56,13 @@ function createUpdater({ app, autoUpdater, onChange, canInstall, windowsStore = 
       setInterval(check, KIEM_TRA_LAI_MOI).unref?.();
     },
     download() {
-      if (state.status !== 'available') return { ok:false, error:'Chưa có bản mới nào để tải.' };
+      if (state.status !== 'available') return { ok:false, error: en() ? 'No new version available to download.' : 'Chưa có bản mới nào để tải.' };
       set({ status: 'downloading', percent: 0 });
       autoUpdater.downloadUpdate().catch(err => set({ status:'error', error:String(err?.message||err) }));
       return { ok:true };
     },
     install() {
-      if (state.status !== 'ready') return { ok:false, error:'Bản mới chưa tải xong.' };
+      if (state.status !== 'ready') return { ok:false, error: en() ? 'Update has not finished downloading.' : 'Bản mới chưa tải xong.' };
       // Luật 2 và 3 được quyết ở main.cjs, nơi nhìn thấy state của engine.
       const chan = canInstall();
       if (chan) return { ok:false, error: chan };

@@ -1,5 +1,10 @@
 # Có gì mới
 
+## 0.9.0
+
+- **Hỗ trợ song ngữ Tiếng Việt & English toàn diện.** Trình cài đặt `.exe` (NSIS) hiển thị hộp thoại chọn ngôn ngữ ngay khi cài và tự áp dụng khi mở ứng dụng lần đầu; bản Microsoft Store tự nhận diện ngôn ngữ Windows kèm nút chuyển nhanh `Tiếng Việt | English` ngay trên màn hình mở đầu và trong *Cài đặt → Giao diện*. Toàn bộ cửa sổ chính, Mini Bar, lớp phủ chặn ứng dụng, khay hệ thống, tiện ích trình duyệt Focus Bridge và website The Human OS đều đồng bộ ngôn ngữ tức thì.
+- **Ghim phiên bản Polar API (`Polar-Version: 2026-10`).** Gắn sẵn header `Polar-Version: 2026-10` trên toàn bộ yêu cầu kích hoạt, xác thực và gỡ mã bản quyền nhằm đảm bảo ổn định trước đợt nâng cấp Polar API tháng 01/2027.
+
 ## 0.8.8
 
 - **Cập nhật biểu tượng bộ não trên thanh tiêu đề & màn hình ghép nối.** Thay ký hiệu tạm thời bằng vector bộ não hai bán cầu đối xứng chuẩn nhận diện thương hiệu, tự động thích ứng sắc nét theo chế độ Sáng và Tối.
